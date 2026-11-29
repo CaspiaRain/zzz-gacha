@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绝区零抽卡概率分布与均值速查计算器</title>
+  <!-- 内联 SVG 网页图标（零外部依赖） -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0f14'/%3E%3Crect x='3' y='3' width='58' height='58' rx='11' fill='none' stroke='%23d8fa00' stroke-width='3'/%3E%3Cpath d='M16 20h32l-24 24h24' fill='none' stroke='%23d8fa00' stroke-width='6' stroke-linecap='square' stroke-linejoin='miter'/%3E%3Ccircle cx='48' cy='20' r='4' fill='%23ff6b00'/%3E%3C/svg%3E" />
+  <style>
+    /* =========================================================================
+       1. 设计变量与基础重置（绝区零暗黑赛博工业视觉体系）
+       ========================================================================= */
+    :root {
+      --bg-base: #0d0f14;
+      --bg-surface: #161922;
+      --bg-surface-2: #1d212d;
+      --bg-elevated: #232836;
+      --border-subtle: #272d3d;
+      --border-strong: #374056;
+      --text-primary: #f3f5f8;
+      --text-secondary: #9aa3b8;
+      --text-muted: #677087;
+      --neon-lime: #d8fa00;
+      --neon-lime-dim: rgba(216, 250, 0, 0.14);
+      --signal-orange: #ff6b00;
+      --signal-orange-dim: rgba(255, 107, 0, 0.16);
+      --cyber-cyan: #00e5ff;
+      --cyber-cyan-dim: rgba(0, 229, 255, 0.14);
+      --bili-pink: #fb7299;
+      --danger: #ff4757;
+      --success: #2ed573;
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, ui-monospace, monospace;
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--text-primary);
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(216, 250, 0, 0.06), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(251, 114, 153, 0.06), transparent 34%),
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      line-height: 1.5;
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: var(--neon-lime);
+      color: #0d0f14;
+    }
+
+    /* 主布局容器 */
+    .app-container {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .app-container {
+        padding: 28px 24px 56px;
+        gap: 22px;
+      }
+    }
+
+    /* 通用卡片样式 */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-padded {
+      padding: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .card-padded {
+        padding: 24px;
+      }
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =========================================================================
+       2. 顶部标题区与 B 站个人主页流光徽章
+       ========================================================================= */
+    .site-header {
+      padding: 20px 22px;
+      border-top: 3px solid var(--neon-lime);
+      background: linear-gradient(135deg, #161922 0%, #191d28 60%, #1d1824 100%);
+    }
+
+    .header-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .kicker-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      align-self: flex-start;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--neon-lime-dim);
+      border: 1px solid rgba(216, 250, 0, 0.35);
+      color: var(--neon-lime);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .kicker-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--neon-lime);
+      box-shadow: 0 0 8px var(--neon-lime);
+    }
+
+    .main-title {
+      font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    /* 醒目的 B 站创作者主页链接按钮 */
+    .bili-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      text-decoration: none;
+      color: #fff2f6;
+      font-size: 13.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      background: linear-gradient(135deg, rgba(251, 114, 153, 0.16) 0%, rgba(22, 25, 34, 0.88) 58%, rgba(0, 229, 255, 0.14) 100%);
+      border: 1px solid rgba(251, 114, 153, 0.65);
+      box-shadow:
+        0 0 18px rgba(251, 114, 153, 0.18),
+        inset 0 0 12px rgba(0, 229, 255, 0.08);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      max-width: 100%;
+    }
+
+    .bili-badge:hover {
+      transform: translateY(-2px);
+      border-color: #ff8fb0;
+      box-shadow:
+        0 6px 24px rgba(251, 114, 153, 0.34),
+        0 0 16px rgba(0, 229, 255, 0.22);
+      background: linear-gradient(135deg, rgba(251, 114, 153, 0.26) 0%, rgba(26, 30, 42, 0.94) 55%, rgba(0, 229, 255, 0.22) 100%);
+    }
+
+    .bili-badge:active {
+      transform: translateY(0);
+    }
+
+    .bili-icon-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: rgba(251, 114, 153, 0.22);
+      border: 1px solid rgba(251, 114, 153, 0.5);
+      color: var(--bili-pink);
+      flex-shrink: 0;
+    }
+
+    .bili-external-arrow {
+      color: var(--cyber-cyan);
+      flex-shrink: 0;
+      opacity: 0.9;
+      transition: transform 0.2s ease;
+    }
+
+    .bili-badge:hover .bili-external-arrow {
+      transform: translate(2px, -2px);
+    }
+
+    .header-sub-row {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .preset-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-right: 2px;
+    }
+
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--neon-lime);
+      color: var(--neon-lime);
+    }
+
+    .preset-btn.active {
+      background: var(--neon-lime);
+      border-color: var(--neon-lime);
+      color: #0d0f14;
+      box-shadow: 0 0 14px rgba(216, 250, 0, 0.35);
+    }
+
+    /* =========================================================================
+       3. 目标配置与预算控制面板
+       ========================================================================= */
+    .control-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 960px) {
+      .control-grid {
+        grid-template-columns: 1.35fr 1fr;
+        gap: 28px;
+      }
+    }
+
+    .control-col {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .control-col-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    @media (min-width: 960px) {
+      .control-col-right {
+        border-left: 1px solid var(--border-subtle);
+        padding-left: 26px;
+      }
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .tag-square {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .tag-square.lime { background: var(--neon-lime); }
+    .tag-square.orange { background: var(--signal-orange); }
+    .tag-square.cyan { background: var(--cyber-cyan); }
+
+    .field-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    .field-pill.lime {
+      background: var(--neon-lime-dim);
+      color: var(--neon-lime);
+      border: 1px solid rgba(216, 250, 0, 0.35);
+    }
+
+    .field-pill.orange {
+      background: var(--signal-orange-dim);
+      color: #ff9447;
+      border: 1px solid rgba(255, 107, 0, 0.4);
+    }
+
+    /* 分段按钮组 */
+    .seg-grid-8 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .seg-grid-8 {
+        grid-template-columns: repeat(8, 1fr);
+      }
+    }
+
+    .seg-grid-6 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .seg-grid-6 {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .seg-btn {
+      padding: 8px 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: center;
+    }
+
+    .seg-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+    }
+
+    .seg-btn.active-lime {
+      background: var(--neon-lime);
+      border-color: var(--neon-lime);
+      color: #0d0f14;
+      font-weight: 800;
+      box-shadow: 0 0 12px rgba(216, 250, 0, 0.25);
+    }
+
+    .seg-btn.active-orange {
+      background: var(--signal-orange);
+      border-color: var(--signal-orange);
+      color: #ffffff;
+      font-weight: 800;
+      box-shadow: 0 0 12px rgba(255, 107, 0, 0.3);
+    }
+
+    /* 自定义滑块 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      background: transparent;
+      cursor: pointer;
+      height: 22px;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #272d3d;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--neon-lime);
+      border: 2px solid #0d0f14;
+      box-shadow: 0 0 10px rgba(216, 250, 0, 0.5);
+      margin-top: -6px;
+      transition: transform 0.14s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    input[type="range"].slider-orange::-webkit-slider-thumb {
+      background: var(--signal-orange);
+      box-shadow: 0 0 10px rgba(255, 107, 0, 0.55);
+    }
+
+    input[type="range"].slider-cyan::-webkit-slider-thumb {
+      background: var(--cyber-cyan);
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.55);
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #272d3d;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--neon-lime);
+      border: 2px solid #0d0f14;
+    }
+
+    /* 计算口径切换 */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 5px;
+      border-radius: var(--radius-md);
+      background: #0f1219;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-btn {
+      padding: 10px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-align: center;
+    }
+
+    .mode-btn span {
+      display: block;
+      font-size: 11px;
+      font-weight: 500;
+      margin-top: 2px;
+      opacity: 0.8;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .mode-btn.active {
+      background: var(--bg-elevated);
+      border-color: rgba(216, 250, 0, 0.5);
+      color: var(--neon-lime);
+      box-shadow: inset 0 0 12px rgba(216, 250, 0, 0.08);
+    }
+
+    /* “我有 X 抽”预算试算盒 */
+    .budget-box {
+      background: linear-gradient(145deg, rgba(255, 107, 0, 0.08), rgba(22, 25, 34, 0.95));
+      border: 1px solid rgba(255, 107, 0, 0.35);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .budget-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .budget-input-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .budget-input {
+      width: 86px;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 107, 0, 0.55);
+      background: #0d0f14;
+      color: #ff9b52;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      text-align: right;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .budget-input:focus {
+      border-color: var(--signal-orange);
+      box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.22);
+    }
+
+    .budget-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    .budget-stats strong {
+      font-family: var(--font-mono);
+      font-size: 14px;
+    }
+
+    /* =========================================================================
+       4. 关键指标 KPI 卡片栏
+       ========================================================================= */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 600px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card.kpi-accent {
+      border-color: rgba(216, 250, 0, 0.45);
+      background: linear-gradient(155deg, rgba(216, 250, 0, 0.08) 0%, var(--bg-surface) 60%);
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      letter-spacing: 0.03em;
+    }
+
+    .kpi-chip {
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .kpi-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-unit {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .kpi-sub strong {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    /* =========================================================================
+       5. 双轴高清 Canvas 图表区
+       ========================================================================= */
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-sub {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .view-tabs {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 10px;
+      background: #0f1219;
+      border: 1px solid var(--border-subtle);
+      gap: 4px;
+    }
+
+    .view-tab {
+      padding: 6px 12px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .view-tab:hover {
+      color: var(--text-primary);
+    }
+
+    .view-tab.active {
+      background: var(--bg-elevated);
+      color: var(--neon-lime);
+    }
+
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lg-swatch {
+      display: inline-block;
+      width: 14px;
+      height: 10px;
+      border-radius: 3px;
+    }
+
+    .lg-line {
+      display: inline-block;
+      width: 16px;
+      height: 2.5px;
+      border-radius: 2px;
+    }
+
+    .lg-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      user-select: none;
+      touch-action: none;
+      background: #10131b;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+      .chart-wrapper {
+        height: 400px;
+      }
+    }
+
+    #probCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 悬浮十字准星提示框 */
+    .chart-tooltip {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 15;
+      width: 232px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(13, 15, 20, 0.94);
+      border: 1px solid rgba(216, 250, 0, 0.45);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+      display: none;
+    }
+
+    .chart-tooltip.visible {
+      display: block;
+    }
+
+    .tt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .tt-pulls {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--neon-lime);
+    }
+
+    .tt-offset {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+    }
+
+    .tt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    .tt-row span:first-child {
+      color: var(--text-secondary);
+    }
+
+    .tt-row strong {
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    /* =========================================================================
+       6. 数据表格区（均值±100速查表 & 常见配置全览表）
+       ========================================================================= */
+    .table-toolbar {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .action-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--neon-lime);
+      color: var(--neon-lime);
+      background: rgba(216, 250, 0, 0.08);
+    }
+
+    .action-btn.primary {
+      background: var(--neon-lime);
+      border-color: var(--neon-lime);
+      color: #0d0f14;
+    }
+
+    .action-btn.primary:hover {
+      background: #e5ff3b;
+      color: #0d0f14;
+    }
+
+    .table-meta-bar {
+      padding: 10px 20px;
+      background: #12151d;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      min-width: 680px;
+    }
+
+    thead th {
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      background: #13161f;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+    }
+
+    tbody td {
+      padding: 12px 16px;
+      font-size: 13.5px;
+      border-bottom: 1px solid rgba(39, 45, 61, 0.65);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      transition: background 0.14s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    tbody tr.row-mean {
+      background: rgba(216, 250, 0, 0.08);
+    }
+
+    tbody tr.row-mean td {
+      border-top: 1px solid rgba(216, 250, 0, 0.4);
+      border-bottom: 1px solid rgba(216, 250, 0, 0.4);
+    }
+
+    tbody tr.row-clickable {
+      cursor: pointer;
+    }
+
+    tbody tr.row-active-cfg {
+      background: rgba(216, 250, 0, 0.09);
+    }
+
+    /* 内联进度条 */
+    .cdf-bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .cdf-track {
+      width: 96px;
+      height: 8px;
+      border-radius: 999px;
+      background: #0d0f14;
+      border: 1px solid var(--border-subtle);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .cdf-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--cyber-cyan), var(--neon-lime));
+    }
+
+    /* 评级徽章 */
+    .luck-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .luck-god   { background: rgba(216, 250, 0, 0.16); color: var(--neon-lime); border-color: rgba(216, 250, 0, 0.45); }
+    .luck-good  { background: rgba(46, 213, 115, 0.15); color: #4ce88d; border-color: rgba(46, 213, 115, 0.4); }
+    .luck-norm  { background: rgba(0, 229, 255, 0.13); color: var(--cyber-cyan); border-color: rgba(0, 229, 255, 0.35); }
+    .luck-bad   { background: rgba(255, 107, 0, 0.16); color: #ff9447; border-color: rgba(255, 107, 0, 0.42); }
+    .luck-worst { background: rgba(255, 71, 87, 0.16); color: #ff6b7a; border-color: rgba(255, 71, 87, 0.45); }
+    .luck-na    { background: rgba(103, 112, 135, 0.15); color: var(--text-muted); border-color: var(--border-subtle); }
+
+    /* =========================================================================
+       7. 底部说明与 Toast 通知
+       ========================================================================= */
+    .site-footer {
+      padding: 18px 20px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      border-left: 3px solid var(--signal-orange);
+    }
+
+    .site-footer strong {
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 999;
+      padding: 11px 16px;
+      border-radius: 10px;
+      background: #1b202c;
+      border: 1px solid var(--neon-lime);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateY(-12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 美化横向滚动条 */
+    .table-scroll::-webkit-scrollbar {
+      height: 7px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #10131b;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #2f3649;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 自定义 Toast 提示框 -->
+  <div id="toast" class="toast" role="status" aria-live="polite">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d8fa00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastText">已复制到剪贴板</span>
+  </div>
+
+  <main class="app-container">
+
+    <!-- 1. 顶部标题区（左：主标题，右：B站个人主页醒目徽章） -->
+    <header class="card site-header">
+      <div class="header-top-row">
+        <div class="title-group">
+          <div class="kicker-badge">
+            <span class="kicker-dot"></span>
+            ZENLESS ZONE ZERO · 精确离散卷积模型
+          </div>
+          <h1 class="main-title">绝区零抽卡概率分布与均值速查计算器</h1>
+        </div>
+
+        <!-- 标题右侧：B 站主页链接徽章 -->
+        <a
+          href="https://space.bilibili.com/511740391"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="bili-badge"
+          title="前往雨露-风华的哔哩哔哩个人空间"
+        >
+          <span class="bili-icon-wrap" aria-hidden="true">
+            <!-- Bilibili 小电视 SVG 图标 -->
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 3l3 3M17 3l-3 3"></path>
+              <rect x="3" y="6" width="18" height="14" rx="3.5"></rect>
+              <line x1="9" y1="11.5" x2="9" y2="14.5"></line>
+              <line x1="15" y1="11.5" x2="15" y2="14.5"></line>
+            </svg>
+          </span>
+          <span>雨露-风华，一个普通的凹分区，希望大家多多支持我的视频。</span>
+          <svg class="bili-external-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7"></path>
+            <path d="M8 7h9v9"></path>
+          </svg>
+        </a>
+      </div>
+
+      <div class="header-sub-row">
+        <p class="header-desc">
+          精确卷积独家频段与音擎频段软硬保底曲线，支持 0 到 6+5 自由配置、信号余波 20:1 循环核算及均值 ±100 抽速查
+        </p>
+        <div class="preset-strip" id="presetStrip">
+          <span class="preset-label">快捷预设</span>
+          <button class="preset-btn" data-c="1" data-w="0">0+0</button>
+          <button class="preset-btn" data-c="1" data-w="1">0+1</button>
+          <button class="preset-btn" data-c="2" data-w="1">1+1</button>
+          <button class="preset-btn" data-c="3" data-w="1">2+1</button>
+          <button class="preset-btn" data-c="7" data-w="1">6+1</button>
+          <button class="preset-btn" data-c="7" data-w="5">6+5</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 目标配置与预算控制面板 -->
+    <section class="card card-padded">
+      <div class="control-grid">
+
+        <!-- 左侧：目标限定代理人 & 目标限定音擎 -->
+        <div class="control-col">
+          <!-- 限定 S 代理人 -->
+          <div>
+            <div class="field-header">
+              <div class="field-title">
+                <span class="tag-square lime"></span>
+                目标限定代理人（独家频段）
+              </div>
+              <span id="agentBadge" class="field-pill lime">2影（共3只）</span>
+            </div>
+            <div id="agentBtnGroup" class="seg-grid-8"></div>
+            <input id="agentSlider" type="range" min="0" max="7" step="1" value="3" aria-label="限定代理人数量" />
+          </div>
+
+          <!-- 限定 S 音擎 -->
+          <div>
+            <div class="field-header">
+              <div class="field-title">
+                <span class="tag-square orange"></span>
+                目标限定音擎（音擎频段）
+              </div>
+              <span id="wepBadge" class="field-pill orange">1星（共1把）</span>
+            </div>
+            <div id="wepBtnGroup" class="seg-grid-6"></div>
+            <input id="wepSlider" class="slider-orange" type="range" min="0" max="5" step="1" value="1" aria-label="限定音擎数量" />
+          </div>
+        </div>
+
+        <!-- 右侧：计算口径切换 & 我有 X 抽试算器 -->
+        <div class="control-col-right">
+          <div>
+            <div class="field-header" style="margin-bottom: 8px;">
+              <div class="field-title">
+                <span class="tag-square cyan"></span>
+                计算口径切换
+              </div>
+              <span id="configSummaryBadge" class="mono" style="font-size: 12px; color: var(--text-muted);">当前：2+1</span>
+            </div>
+            <div class="mode-switch">
+              <button id="btnModeNet" class="mode-btn active" type="button">
+                现实需准备抽数
+                <span>含信号余波循环</span>
+              </button>
+              <button id="btnModeRaw" class="mode-btn" type="button">
+                理论总抽卡数
+                <span>不含信号余波</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- “我有 X 抽”预算输入与滑块 -->
+          <div class="budget-box">
+            <div class="budget-top">
+              <label for="budgetInput" class="field-title" style="color: #ffb074;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ff6b00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                我有 X 抽（预算评估）
+              </label>
+              <div class="budget-input-group">
+                <input id="budgetInput" class="budget-input" type="number" min="0" max="2500" value="294" />
+                <span style="font-size: 12.5px; color: var(--text-secondary); font-weight: 700;">抽</span>
+              </div>
+            </div>
+            <input id="budgetSlider" class="slider-orange" type="range" min="0" max="600" step="1" value="294" aria-label="我的预算抽数" />
+            <div class="budget-stats">
+              <span>累计集齐概率：<strong id="budgetCdfInline" style="color: var(--neon-lime);">--%</strong></span>
+              <span>未出货风险：<strong id="budgetRiskInline" style="color: #ff6b7a;">--%</strong></span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. 关键统计指标 KPI 卡片（4 张） -->
+    <section class="kpi-grid">
+      <!-- KPI 1: 均值 -->
+      <div class="kpi-card kpi-accent">
+        <div class="kpi-head">
+          <span class="kpi-label">数学期望（均值 μ）</span>
+          <span id="kpiModeTag" class="kpi-chip" style="background: var(--neon-lime-dim); color: var(--neon-lime);">含余波</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiMeanExact" class="kpi-value mono" style="color: var(--neon-lime);">293.74</span>
+          <span class="kpi-unit">抽</span>
+        </div>
+        <div class="kpi-sub">
+          <span>取整锚点：<strong id="kpiMeanInt">294</strong> 抽</span>
+          <span id="kpiOtherMean">理论均值：342.74</span>
+        </div>
+      </div>
+
+      <!-- KPI 2: 中位数 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">中位数（50% 出货抽数）</span>
+          <span class="kpi-chip" style="background: var(--cyber-cyan-dim); color: var(--cyber-cyan);">P50</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiMedian" class="kpi-value mono">291</span>
+          <span class="kpi-unit">抽</span>
+        </div>
+        <div class="kpi-sub">
+          <span>标准差 σ：<strong id="kpiStd">76.5</strong> 抽</span>
+          <span>理论上限：<strong id="kpiCap">604</strong> 抽</span>
+        </div>
+      </div>
+
+      <!-- KPI 3: 80% / 90% 稳妥线 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">稳妥出货线（80% / 90%）</span>
+          <span class="kpi-chip" style="background: rgba(255,255,255,0.08); color: var(--text-secondary);">防非参考</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiP80" class="kpi-value mono" style="color: var(--cyber-cyan);">358</span>
+          <span class="kpi-unit">/</span>
+          <span id="kpiP90" class="kpi-value mono" style="font-size: 24px; color: #f3f5f8;">396</span>
+          <span class="kpi-unit">抽</span>
+        </div>
+        <div class="kpi-sub">
+          <span>80% 稳妥线 / 90% 极稳线</span>
+        </div>
+      </div>
+
+      <!-- KPI 4: 当前预算命中率 -->
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">当前预算命中率（<span id="kpiBudgetN" class="mono">294</span>抽）</span>
+          <span id="kpiBudgetTag" class="kpi-chip luck-norm">均值附近</span>
+        </div>
+        <div class="kpi-value-row">
+          <span id="kpiBudgetCdf" class="kpi-value mono" style="color: #ff9447;">51.12%</span>
+        </div>
+        <div class="kpi-sub">
+          <span>沉船风险：<strong id="kpiBudgetMiss">48.88%</strong></span>
+          <span>20抽窗口率：<strong id="kpiBudgetWin">10.42%</strong></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 双轴高清交互式 Canvas 图表区 -->
+    <section class="card card-padded">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">抽数概率分布（PDF）与累计出货率（CDF）双轴交互图</h2>
+          <p class="section-sub">移动鼠标或手指滑动查看任意抽数精确概率；高亮阴影带为【均值 ±100 抽】区间，圆点标记每 20 抽速查节点</p>
+        </div>
+        <div class="view-tabs" id="chartViewTabs">
+          <button class="view-tab active" data-view="both" type="button">综合双轴</button>
+          <button class="view-tab" data-view="pdf" type="button">单抽概率 PDF</button>
+          <button class="view-tab" data-view="cdf" type="button">累计出货 CDF</button>
+        </div>
+      </div>
+
+      <div class="chart-legend">
+        <span class="legend-item"><span class="lg-swatch" style="background: rgba(216,250,0,0.35); border: 1px solid #d8fa00;"></span>单抽遇见概率 (左轴 PDF)</span>
+        <span class="legend-item"><span class="lg-line" style="background: #00e5ff;"></span>累计出货率 (右轴 CDF)</span>
+        <span class="legend-item"><span class="lg-swatch" style="background: rgba(0,229,255,0.12); border: 1px dashed rgba(0,229,255,0.55);"></span>均值 ±100 抽区</span>
+        <span class="legend-item"><span class="lg-dot" style="background: #d8fa00;"></span>每 20 抽锚点</span>
+        <span class="legend-item"><span class="lg-line" style="background: #ff6b00;"></span>我的预算线</span>
+      </div>
+
+      <div id="chartWrapper" class="chart-wrapper">
+        <canvas id="probCanvas"></canvas>
+        <div id="chartTooltip" class="chart-tooltip">
+          <div class="tt-head">
+            <span id="ttPulls" class="tt-pulls">294 抽</span>
+            <span id="ttOffset" class="tt-offset">均值 0</span>
+          </div>
+          <div class="tt-row">
+            <span>累计出货概率 (CDF)</span>
+            <strong id="ttCdf" style="color: var(--cyber-cyan);">51.20%</strong>
+          </div>
+          <div class="tt-row">
+            <span>恰好第 N 抽达成 (PDF)</span>
+            <strong id="ttPdf" style="color: var(--neon-lime);">0.514%</strong>
+          </div>
+          <div class="tt-row">
+            <span>未出货风险 (1 - CDF)</span>
+            <strong id="ttMiss" style="color: #ff6b7a;">48.80%</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 均值 ±100 抽快速核查表（步长 20 抽） -->
+    <section class="card">
+      <div class="table-toolbar">
+        <div>
+          <h2 class="section-title">均值 ±100 抽快速核查表（每 20 抽节点）</h2>
+          <p class="section-sub">以当前配置的取整均值为锚点，列出前后 100 抽共 11 个关键节点的出货把握与欧非评级</p>
+        </div>
+        <div class="action-group">
+          <button id="btnCopyTable" class="action-btn primary" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            一键复制表格（可粘贴Excel）
+          </button>
+          <button id="btnExportCsv" class="action-btn" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            导出 CSV
+          </button>
+        </div>
+      </div>
+
+      <div class="table-meta-bar">
+        <span>
+          当前目标：<strong id="tblTargetName" style="color: var(--neon-lime);">2+1</strong> ｜
+          精确均值：<strong id="tblMeanExact" class="mono" style="color: var(--text-primary);">293.74</strong> 抽（中心锚点 <strong id="tblMeanInt" class="mono" style="color: var(--neon-lime);">294</strong> 抽）
+        </span>
+        <span style="color: var(--text-muted);">* 附近 20 抽窗口遇见率指 [N-10, N+9] 区间内恰好达成的概率</span>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>相对均值节点</th>
+              <th id="tblPullsCol">对应准备抽数</th>
+              <th>累计出货概率 (CDF)</th>
+              <th>未出货风险 (1-CDF)</th>
+              <th>附近20抽窗口遇见率</th>
+              <th>欧非参考评级</th>
+            </tr>
+          </thead>
+          <tbody id="lookupTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. 常见配置全览对比表 -->
+    <section class="card">
+      <div class="table-toolbar">
+        <div>
+          <h2 class="section-title">常见配置全览对比表（0+0 至 6+5）</h2>
+          <p class="section-sub">点击表格中任意一行即可一键加载该配置；分位抽数随上方选择的统计口径联动更新</p>
+        </div>
+        <span id="overviewModePill" class="field-pill lime">分位口径：现实需准备（含余波）</span>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>目标配置</th>
+              <th>现实需准备均值 (含余波)</th>
+              <th>理论总抽数均值 (不含余波)</th>
+              <th>50% 分位 (中位数)</th>
+              <th>80% 分位 (稳妥线)</th>
+              <th>90% 分位 (极稳线)</th>
+            </tr>
+          </thead>
+          <tbody id="overviewTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 7. 建模假设与数学规则脚注 -->
+    <footer class="card site-footer">
+      <p>
+        <strong>核心建模假设与规则说明：</strong>
+        本计算器采用纯前端<strong>精确离散概率分布卷积</strong>（非正态近似）计算完整分布。
+        <strong>独家频段（限定 S 代理人）：</strong>1~73 抽基础概率 0.600%，第 74 抽起每抽递增 +6.0%（74 抽 6.6% … 89 抽 96.6%），90 抽硬保底必出；50% 概率为当期限定，歪后下次必中。
+        <strong>音擎频段（限定 S 音擎）：</strong>1~64 抽基础概率 1.000%，第 65 抽起每抽递增 +6.0%（65 抽 7.0% … 79 抽 91.0%），80 抽硬保底必出；75% 概率为当期限定，歪后下次必中。
+      </p>
+      <p style="margin-top: 6px;">
+        <strong>信号余波循环口径：</strong>
+        假设全部 A 级代理人均已满影（6 影）、歪出的常驻 S 级代理人均为第 2~7 次获取，信号余波按 <strong>20 个 = 1 抽</strong> 实时兑换并滚入后续抽卡。
+        角色池 A 级余波期望返还率为 <strong>12.96%</strong>（每十抽 25.92 余波），音擎池为 <strong>8.28%</strong>（每十抽 16.56 余波）；每次获取 S 级均返还 40 余波（2 抽），仅<strong>首次获取 0 影限定代理人</strong>返还 0 余波。
+        同时，“现实需准备抽数”已计入<strong>最后一个目标限定金返还的 2 抽到账延迟</strong>（出货后才到账，无法用于本次目标本身；仅目标为 0+0 时因首发本体无余波，该延迟为 0 抽）。
+      </p>
+    </footer>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. 精确单金 PMF 与离散卷积预计算引擎
+      // =========================================================================
+
+      /**
+       * 生成单金出货抽数的精确离散概率质量函数 (PMF)
+       * @param {number} baseP 基础概率
+       * @param {number} softStart 软保底起始抽数 (1-indexed)
+       * @param {number} step 每抽软保底递增概率
+       * @param {number} hardPity 硬保底抽数
+       * @returns {Float64Array}
+       */
+      function buildSingleGoldPMF(baseP, softStart, step, hardPity) {
+        const pmf = new Float64Array(hardPity + 1);
+        let survive = 1.0;
+        for (let k = 1; k <= hardPity; k++) {
+          let p = k < softStart ? baseP : Math.min(1.0, baseP + step * (k - softStart + 1));
+          if (k === hardPity) p = 1.0;
+          pmf[k] = survive * p;
+          survive *= (1.0 - p);
+        }
+        return pmf;
+      }
+
+      /**
+       * 两个离散分布的精确卷积
+       * @param {Float64Array} a
+       * @param {Float64Array} b
+       * @returns {Float64Array}
+       */
+      function convolve(a, b) {
+        const out = new Float64Array(a.length + b.length - 1);
+        for (let i = 0; i < a.length; i++) {
+          const ai = a[i];
+          if (ai === 0) continue;
+          for (let j = 0; j < b.length; j++) {
+            const bj = b[j];
+            if (bj === 0) continue;
+            out[i + j] += ai * bj;
+          }
+        }
+        return out;
+      }
+
+      /**
+       * 二项分布概率 B(n, k, p)
+       */
+      function binom(n, k, p) {
+        if (k < 0 || k > n) return 0;
+        let c = 1;
+        for (let i = 1; i <= k; i++) {
+          c = (c * (n - i + 1)) / i;
+        }
+        return c * Math.pow(p, k) * Math.pow(1 - p, n - k);
+      }
+
+      // 独家频段单金（0.6%, 74起+6%, 90保底）与音擎频段单金（1.0%, 65起+6%, 80保底）
+      const singleAgentPMF = buildSingleGoldPMF(0.006, 74, 0.06, 90);
+      const singleWepPMF   = buildSingleGoldPMF(0.010, 65, 0.06, 80);
+
+      // 计算精确单金数学期望
+      let E_AGENT_SINGLE = 0;
+      for (let k = 1; k < singleAgentPMF.length; k++) E_AGENT_SINGLE += k * singleAgentPMF[k];
+      let E_WEP_SINGLE = 0;
+      for (let k = 1; k < singleWepPMF.length; k++) E_WEP_SINGLE += k * singleWepPMF[k];
+
+      // 预计算多金自卷积：代理人最多 7*2=14 金，音擎最多 5*2=10 金
+      const agentConv = [new Float64Array([1.0])];
+      for (let i = 1; i <= 14; i++) agentConv.push(convolve(agentConv[i - 1], singleAgentPMF));
+
+      const wepConv = [new Float64Array([1.0])];
+      for (let i = 1; i <= 10; i++) wepConv.push(convolve(wepConv[i - 1], singleWepPMF));
+
+      // 常量：A 级信号余波折算系数
+      const AGENT_NET_FACTOR = 1 - 0.1296; // 0.8704
+      const WEP_NET_FACTOR   = 1 - 0.0828; // 0.9172
+
+      // 分布结果缓存，保证滑块与交互零延迟
+      const distCache = new Map();
+
+      /**
+       * 计算指定目标配置 (C 个限定代理人, W 个限定音擎) 与口径的精确分布与统计量
+       * @param {number} C 限定代理人数量 0..7
+       * @param {number} W 限定音擎数量 0..5
+       * @param {'net'|'raw'} mode 口径：net=含余波循环现实需准备, raw=不含余波理论总抽数
+       */
+      function computeDistribution(C, W, mode) {
+        const key = `${C}_${W}_${mode}`;
+        if (distCache.has(key)) return distCache.get(key);
+
+        if (C === 0 && W === 0) {
+          const emptyRes = {
+            pmf: new Float64Array([1.0]),
+            cdf: new Float64Array([1.0]),
+            exactMean: 0,
+            std: 0,
+            median: 0,
+            p80: 0,
+            p90: 0,
+            hardCap: 0
+          };
+          distCache.set(key, emptyRes);
+          return emptyRes;
+        }
+
+        let pmf;
+        let exactMean;
+        let hardCap;
+
+        if (mode === 'raw') {
+          // 理论总抽卡数：直接精确卷积
+          const distC = new Float64Array(C * 2 * 90 + 1);
+          for (let lc = 0; lc <= C; lc++) {
+            const w = binom(C, lc, 0.5);
+            const conv = agentConv[C + lc];
+            for (let n = 0; n < conv.length; n++) distC[n] += w * conv[n];
+          }
+
+          const distW = new Float64Array(W * 2 * 80 + 1);
+          for (let lw = 0; lw <= W; lw++) {
+            const w = binom(W, lw, 0.25);
+            const conv = wepConv[W + lw];
+            for (let n = 0; n < conv.length; n++) distW[n] += w * conv[n];
+          }
+
+          pmf = convolve(distC, distW);
+          exactMean = C * 1.5 * E_AGENT_SINGLE + W * 1.25 * E_WEP_SINGLE;
+          hardCap = C * 180 + W * 160;
+        } else {
+          // 现实需准备抽数（含信号余波循环 + 线性插值离散化消除锯齿混叠 + 精确均值保留）
+          const maxRawC = C * 2 * 90;
+          const distNetC = new Float64Array(Math.ceil(maxRawC * AGENT_NET_FACTOR) + 6);
+          if (C === 0) {
+            distNetC[0] = 1.0;
+          } else {
+            const repeatLim = Math.max(0, C - 1);
+            for (let lc = 0; lc <= C; lc++) {
+              const w = binom(C, lc, 0.5);
+              const conv = agentConv[C + lc];
+              const sRefund = repeatLim * 2 + lc * 2; // 首发 0 影限定给 0，其余 S 级均给 2 抽
+              for (let nc = 0; nc < conv.length; nc++) {
+                const p = w * conv[nc];
+                if (p === 0) continue;
+                const val = Math.max(0, nc * AGENT_NET_FACTOR - sRefund);
+                const lo = Math.floor(val);
+                const frac = val - lo;
+                distNetC[lo] += p * (1 - frac);
+                if (lo + 1 < distNetC.length) distNetC[lo + 1] += p * frac;
+              }
+            }
+          }
+
+          const maxRawW = W * 2 * 80;
+          const distNetW = new Float64Array(Math.ceil(maxRawW * WEP_NET_FACTOR) + 6);
+          if (W === 0) {
+            distNetW[0] = 1.0;
+          } else {
+            for (let lw = 0; lw <= W; lw++) {
+              const w = binom(W, lw, 0.25);
+              const conv = wepConv[W + lw];
+              const sRefund = (W + lw) * 2; // 音擎每出 S 级均给 2 抽
+              for (let nw = 0; nw < conv.length; nw++) {
+                const p = w * conv[nw];
+                if (p === 0) continue;
+                const val = Math.max(0, nw * WEP_NET_FACTOR - sRefund);
+                const lo = Math.floor(val);
+                const frac = val - lo;
+                distNetW[lo] += p * (1 - frac);
+                if (lo + 1 < distNetW.length) distNetW[lo + 1] += p * frac;
+              }
+            }
+          }
+
+          const convNet = convolve(distNetC, distNetW);
+
+          // 最后一金返还到账延迟：仅 0+0 (C=1, W=0) 为 0，其余均为 +2 抽
+          const holdback = (C === 1 && W === 0) ? 0 : 2;
+          pmf = new Float64Array(convNet.length + holdback + 2);
+          for (let i = 0; i < convNet.length; i++) {
+            const p = convNet[i];
+            if (p === 0) continue;
+            const targetPull = Math.max(1, i + holdback);
+            pmf[targetPull] += p;
+          }
+
+          // 解析精确均值
+          const meanC = C === 0 ? 0 : (C * 1.5 * E_AGENT_SINGLE * AGENT_NET_FACTOR - (Math.max(0, C - 1) * 2 + C * 0.5 * 2));
+          const meanW = W === 0 ? 0 : (W * 1.25 * E_WEP_SINGLE * WEP_NET_FACTOR - (W * 1.25 * 2));
+          exactMean = meanC + meanW + holdback;
+
+          // 绝对全歪硬保底上限
+          const capC = C === 0 ? 0 : Math.max(0, (C * 180) * AGENT_NET_FACTOR - (Math.max(0, C - 1) * 2 + C * 2));
+          const capW = W === 0 ? 0 : Math.max(0, (W * 160) * WEP_NET_FACTOR - (W * 2 * 2));
+          hardCap = Math.ceil(capC + capW + holdback);
+        }
+
+        // 计算 CDF、标准差与分位数
+        const cdf = new Float64Array(pmf.length);
+        let acc = 0;
+        let distMean = 0;
+        for (let i = 0; i < pmf.length; i++) {
+          acc += pmf[i];
+          cdf[i] = Math.min(1.0, acc);
+          distMean += i * pmf[i];
+        }
+
+        let variance = 0;
+        for (let i = 0; i < pmf.length; i++) {
+          if (pmf[i] > 0) {
+            const d = i - distMean;
+            variance += d * d * pmf[i];
+          }
+        }
+        const std = Math.sqrt(variance);
+
+        const getQuantile = (q) => {
+          for (let i = 0; i < cdf.length; i++) {
+            if (cdf[i] >= q) return i;
+          }
+          return pmf.length - 1;
+        };
+
+        const res = {
+          pmf,
+          cdf,
+          exactMean,
+          std,
+          median: getQuantile(0.5),
+          p80: getQuantile(0.8),
+          p90: getQuantile(0.9),
+          hardCap
+        };
+        distCache.set(key, res);
+        return res;
+      }
+
+      function getCdfAt(cdf, n) {
+        if (n <= 0) return 0;
+        if (n >= cdf.length) return 1.0;
+        return cdf[n];
+      }
+
+      function getPdfAt(pmf, n) {
+        if (n < 0 || n >= pmf.length) return 0;
+        return pmf[n];
+      }
+
+      /**
+       * 计算以 N 为中心的 20 抽窗口 [N-10, N+9] 的遇见概率
+       */
+      function getWindowProb(pmf, centerN) {
+        if (centerN <= 0) return 0;
+        let sum = 0;
+        const start = Math.max(1, centerN - 10);
+        const end = Math.min(pmf.length - 1, centerN + 9);
+        for (let i = start; i <= end; i++) sum += pmf[i];
+        return sum;
+      }
+
+      // =========================================================================
+      // 2. 应用状态与辅助格式化
+      // =========================================================================
+
+      const AGENT_LABELS = ['未抽', '0影', '1影', '2影', '3影', '4影', '5影', '6影'];
+      const WEP_LABELS   = ['未抽', '1星', '2星', '3星', '4星', '5星'];
+      const OVERVIEW_CONFIGS = [
+        { name: '0+0', C: 1, W: 0 },
+        { name: '0+1', C: 1, W: 1 },
+        { name: '1+0', C: 2, W: 0 },
+        { name: '1+1', C: 2, W: 1 },
+        { name: '2+0', C: 3, W: 0 },
+        { name: '2+1', C: 3, W: 1 },
+        { name: '3+1', C: 4, W: 1 },
+        { name: '6+1', C: 7, W: 1 },
+        { name: '6+5', C: 7, W: 5 }
+      ];
+
+      const state = {
+        C: 3,            // 默认 2+1 (3只代理人)
+        W: 1,            // 默认 2+1 (1把音擎)
+        mode: 'net',     // 'net' | 'raw'
+        budget: 294,     // “我有 X 抽”
+        chartView: 'both'// 'both' | 'pdf' | 'cdf'
+      };
+
+      let currentRes = null;
+
+      function formatConfigCode(C, W) {
+        if (C === 0 && W === 0) return '未选择';
+        if (C > 0 && W > 0) return `${C - 1}+${W}`;
+        if (C > 0 && W === 0) return `${C - 1}+0`;
+        return `单抽${W}星音擎`;
+      }
+
+      function getLuckRating(cdfProb, isClampedZero) {
+        if (isClampedZero || cdfProb <= 0) {
+          return { text: '极欧 / 不可达', cls: 'luck-na' };
+        }
+        if (cdfProb < 0.12) return { text: '欧皇', cls: 'luck-god' };
+        if (cdfProb < 0.35) return { text: '小欧', cls: 'luck-good' };
+        if (cdfProb <= 0.65) return { text: '正常', cls: 'luck-norm' };
+        if (cdfProb <= 0.88) return { text: '小非', cls: 'luck-bad' };
+        return { text: '极非', cls: 'luck-worst' };
+      }
+
+      function getBudgetStatusTag(cdfProb) {
+        if (cdfProb >= 0.90) return { text: '极稳拿下', cls: 'luck-god' };
+        if (cdfProb >= 0.75) return { text: '大概率稳', cls: 'luck-good' };
+        if (cdfProb >= 0.45) return { text: '五五开', cls: 'luck-norm' };
+        if (cdfProb >= 0.20) return { text: '偏悬冲刺', cls: 'luck-bad' };
+        return { text: '高危拼脸', cls: 'luck-worst' };
+      }
+
+      // =========================================================================
+      // 3. 控件构建与界面刷新
+      // =========================================================================
+
+      function initSegmentedButtons() {
+        const agentWrap = document.getElementById('agentBtnGroup');
+        AGENT_LABELS.forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'seg-btn';
+          btn.dataset.val = idx;
+          btn.textContent = lbl;
+          btn.addEventListener('click', () => {
+            state.C = idx;
+            updateApp(true);
+          });
+          agentWrap.appendChild(btn);
+        });
+
+        const wepWrap = document.getElementById('wepBtnGroup');
+        WEP_LABELS.forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'seg-btn';
+          btn.dataset.val = idx;
+          btn.textContent = lbl;
+          btn.addEventListener('click', () => {
+            state.W = idx;
+            updateApp(true);
+          });
+          wepWrap.appendChild(btn);
+        });
+      }
+
+      function syncControlUI() {
+        // 代理人按钮与滑块
+        document.querySelectorAll('#agentBtnGroup .seg-btn').forEach((b) => {
+          b.className = Number(b.dataset.val) === state.C ? 'seg-btn active-lime' : 'seg-btn';
+        });
+        document.getElementById('agentSlider').value = state.C;
+        document.getElementById('agentBadge').textContent = state.C === 0 ? '未抽（0只）' : `${state.C - 1}影（共${state.C}只）`;
+
+        // 音擎按钮与滑块
+        document.querySelectorAll('#wepBtnGroup .seg-btn').forEach((b) => {
+          b.className = Number(b.dataset.val) === state.W ? 'seg-btn active-orange' : 'seg-btn';
+        });
+        document.getElementById('wepSlider').value = state.W;
+        document.getElementById('wepBadge').textContent = state.W === 0 ? '未抽（0把）' : `${state.W}星（共${state.W}把）`;
+
+        // 快捷预设高亮
+        document.querySelectorAll('#presetStrip .preset-btn').forEach((b) => {
+          const match = Number(b.dataset.c) === state.C && Number(b.dataset.w) === state.W;
+          b.classList.toggle('active', match);
+        });
+
+        // 口径按钮
+        document.getElementById('btnModeNet').classList.toggle('active', state.mode === 'net');
+        document.getElementById('btnModeRaw').classList.toggle('active', state.mode === 'raw');
+        document.getElementById('configSummaryBadge').textContent = `当前：${formatConfigCode(state.C, state.W)}`;
+      }
+
+      function updateKPIAndBudget(res, otherRes) {
+        const isEmpty = state.C === 0 && state.W === 0;
+        const meanInt = Math.round(res.exactMean);
+
+        document.getElementById('kpiModeTag').textContent = state.mode === 'net' ? '含余波循环' : '不含余波';
+        document.getElementById('kpiMeanExact').textContent = res.exactMean.toFixed(2);
+        document.getElementById('kpiMeanInt').textContent = meanInt;
+        document.getElementById('kpiOtherMean').textContent = state.mode === 'net'
+          ? `理论总抽均值：${otherRes.exactMean.toFixed(2)}`
+          : `现实需准备均值：${otherRes.exactMean.toFixed(2)}`;
+
+        document.getElementById('kpiMedian').textContent = res.median;
+        document.getElementById('kpiStd').textContent = res.std.toFixed(1);
+        document.getElementById('kpiCap').textContent = res.hardCap;
+        document.getElementById('kpiP80').textContent = res.p80;
+        document.getElementById('kpiP90').textContent = res.p90;
+
+        const x = Math.max(0, Math.round(state.budget));
+        const cdfX = isEmpty ? 0 : getCdfAt(res.cdf, x);
+        const riskX = isEmpty ? 0 : Math.max(0, 1 - cdfX);
+        const winX = isEmpty ? 0 : getWindowProb(res.pmf, x);
+        const status = isEmpty ? { text: '未选目标', cls: 'luck-na' } : getBudgetStatusTag(cdfX);
+
+        document.getElementById('budgetCdfInline').textContent = `${(cdfX * 100).toFixed(2)}%`;
+        document.getElementById('budgetRiskInline').textContent = `${(riskX * 100).toFixed(2)}%`;
+
+        document.getElementById('kpiBudgetN').textContent = x;
+        document.getElementById('kpiBudgetCdf').textContent = `${(cdfX * 100).toFixed(2)}%`;
+        document.getElementById('kpiBudgetMiss').textContent = `${(riskX * 100).toFixed(2)}%`;
+        document.getElementById('kpiBudgetWin').textContent = `${(winX * 100).toFixed(2)}%`;
+
+        const tagEl = document.getElementById('kpiBudgetTag');
+        tagEl.textContent = status.text;
+        tagEl.className = `kpi-chip ${status.cls}`;
+      }
+
+      /**
+       * 渲染均值 ±100 抽（每 20 抽步长）速查表
+       */
+      function renderLookupTable(res) {
+        const tbody = document.getElementById('lookupTableBody');
+        tbody.innerHTML = '';
+
+        const meanInt = Math.round(res.exactMean);
+        document.getElementById('tblTargetName').textContent = formatConfigCode(state.C, state.W);
+        document.getElementById('tblMeanExact').textContent = res.exactMean.toFixed(2);
+        document.getElementById('tblMeanInt').textContent = meanInt;
+        document.getElementById('tblPullsCol').textContent = state.mode === 'net' ? '对应准备抽数' : '对应理论抽数';
+
+        if (state.C === 0 && state.W === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:32px; color:var(--text-muted);">请在上方至少选择 1 个限定代理人或限定音擎</td></tr>`;
+          return;
+        }
+
+        for (let off = -100; off <= 100; off += 20) {
+          const rawN = meanInt + off;
+          const isClamped = rawN < 0;
+          const displayN = Math.max(0, rawN);
+
+          const cdfP = isClamped ? 0 : getCdfAt(res.cdf, displayN);
+          const riskP = isClamped ? 1 : Math.max(0, 1 - cdfP);
+          const winP = isClamped ? 0 : getWindowProb(res.pmf, displayN);
+          const rating = getLuckRating(cdfP, isClamped);
+
+          const nodeLabel = off === 0 ? '均值 (0)' : (off > 0 ? `+${off} 抽` : `${off} 抽`);
+          const pullsLabel = isClamped ? `0 抽（原 ${rawN}）` : `${displayN} 抽`;
+
+          const tr = document.createElement('tr');
+          if (off === 0) tr.className = 'row-mean';
+
+          tr.innerHTML = `
+            <td class="mono" style="font-weight:${off === 0 ? '800' : '600'}; color:${off === 0 ? 'var(--neon-lime)' : 'var(--text-primary)'};">
+              ${nodeLabel}
+            </td>
+            <td class="mono" style="font-weight:700; color:${isClamped ? 'var(--text-muted)' : 'var(--text-primary)'};">
+              ${pullsLabel}
+            </td>
+            <td>
+              <div class="cdf-bar-wrap">
+                <div class="cdf-track">
+                  <div class="cdf-fill" style="width:${(cdfP * 100).toFixed(1)}%;"></div>
+                </div>
+                <span class="mono" style="font-weight:700; color:${isClamped ? 'var(--text-muted)' : 'var(--cyber-cyan)'};">
+                  ${(cdfP * 100).toFixed(2)}%
+                </span>
+              </div>
+            </td>
+            <td class="mono" style="color:${riskP > 0.5 ? '#ff6b7a' : 'var(--text-secondary)'};">
+              ${(riskP * 100).toFixed(2)}%
+            </td>
+            <td class="mono" style="color:var(--neon-lime);">
+              ${(winP * 100).toFixed(2)}%
+            </td>
+            <td>
+              <span class="luck-pill ${rating.cls}">${rating.text}</span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        }
+      }
+
+      /**
+       * 渲染常见配置全览表（0+0 至 6+5）
+       */
+      function renderOverviewTable() {
+        const tbody = document.getElementById('overviewTableBody');
+        tbody.innerHTML = '';
+        document.getElementById('overviewModePill').textContent =
+          state.mode === 'net' ? '分位口径：现实需准备（含余波）' : '分位口径：理论总抽数（不含余波）';
+
+        OVERVIEW_CONFIGS.forEach((cfg) => {
+          const rNet = computeDistribution(cfg.C, cfg.W, 'net');
+          const rRaw = computeDistribution(cfg.C, cfg.W, 'raw');
+          const rCur = state.mode === 'net' ? rNet : rRaw;
+          const isActive = cfg.C === state.C && cfg.W === state.W;
+
+          const tr = document.createElement('tr');
+          tr.className = isActive ? 'row-clickable row-active-cfg' : 'row-clickable';
+          tr.innerHTML = `
+            <td class="mono" style="font-weight:800; color:${isActive ? 'var(--neon-lime)' : 'var(--text-primary)'};">
+              ${cfg.name}
+            </td>
+            <td class="mono" style="font-weight:700; color:var(--neon-lime);">${rNet.exactMean.toFixed(2)} 抽</td>
+            <td class="mono" style="color:var(--text-secondary);">${rRaw.exactMean.toFixed(2)} 抽</td>
+            <td class="mono" style="font-weight:700; color:var(--cyber-cyan);">${rCur.median} 抽</td>
+            <td class="mono" style="color:var(--text-primary);">${rCur.p80} 抽</td>
+            <td class="mono" style="color:#ff9447;">${rCur.p90} 抽</td>
+          `;
+          tr.addEventListener('click', () => {
+            state.C = cfg.C;
+            state.W = cfg.W;
+            updateApp(true);
+            showToast(`已切换至 ${cfg.name} 目标配置`);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      // =========================================================================
+      // 4. 高清双轴 Canvas 绘图与触摸/悬停交互
+      // =========================================================================
+
+      const canvas = document.getElementById('probCanvas');
+      const ctx = canvas.getContext('2d');
+      const chartWrapper = document.getElementById('chartWrapper');
+      const tooltipEl = document.getElementById('chartTooltip');
+
+      let chartGeom = {
+        padL: 56, padR: 52, padT: 28, padB: 36,
+        w: 0, h: 0, plotW: 0, plotH: 0,
+        xMin: 0, xMax: 500, yMaxPdf: 0.01
+      };
+      let hoverPull = null;
+
+      function drawChart() {
+        if (!currentRes) return;
+        const rect = chartWrapper.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w <= 0 || h <= 0) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.C === 0 && state.W === 0) {
+          ctx.fillStyle = '#677087';
+          ctx.font = '600 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('请至少选择 1 个限定代理人或限定音擎以生成概率分布图', w / 2, h / 2);
+          return;
+        }
+
+        const { pmf, cdf, exactMean, std, hardCap } = currentRes;
+        const meanInt = Math.round(exactMean);
+
+        // 动态计算 X 轴显示范围
+        let xMin = Math.max(0, Math.floor(Math.min(exactMean - 3.2 * std, meanInt - 115, state.budget - 20) / 10) * 10);
+        let xMax = Math.ceil(Math.max(exactMean + 3.2 * std, meanInt + 115, state.budget + 25) / 10) * 10;
+        xMax = Math.min(xMax, Math.max(hardCap + 15, meanInt + 120, state.budget + 20));
+        if (xMax - xMin < 60) {
+          xMin = 0;
+          xMax = Math.max(100, xMax);
+        }
+
+        let maxPdf = 0;
+        for (let i = xMin; i <= Math.min(xMax, pmf.length - 1); i++) {
+          if (pmf[i] > maxPdf) maxPdf = pmf[i];
+        }
+        const yMaxPdf = maxPdf > 0 ? maxPdf * 1.2 : 0.02;
+
+        const isMobile = w < 520;
+        const padL = isMobile ? 44 : 58;
+        const padR = isMobile ? 42 : 52;
+        const padT = 28;
+        const padB = 34;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        chartGeom = { padL, padR, padT, padB, w, h, plotW, plotH, xMin, xMax, yMaxPdf };
+
+        const xToPx = (n) => padL + ((n - xMin) / (xMax - xMin)) * plotW;
+        const pdfToPy = (p) => padT + plotH - (p / yMaxPdf) * plotH;
+        const cdfToPy = (c) => padT + plotH - c * plotH;
+
+        // 1. 背景水平网格线
+        ctx.strokeStyle = 'rgba(154, 163, 184, 0.12)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= 4; i++) {
+          const py = padT + (plotH * i) / 4;
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+        }
+        ctx.stroke();
+
+        // 2. [均值 - 100, 均值 + 100] 高亮阴影带
+        const bandStart = Math.max(padL, xToPx(Math.max(0, meanInt - 100)));
+        const bandEnd   = Math.min(padL + plotW, xToPx(meanInt + 100));
+        if (bandEnd > bandStart) {
+          ctx.fillStyle = 'rgba(0, 229, 255, 0.075)';
+          ctx.fillRect(bandStart, padT, bandEnd - bandStart, plotH);
+          ctx.strokeStyle = 'rgba(0, 229, 255, 0.36)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(bandStart, padT); ctx.lineTo(bandStart, padT + plotH);
+          ctx.moveTo(bandEnd, padT);   ctx.lineTo(bandEnd, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 3. PDF 面积填充与折线（左轴）
+        if (state.chartView === 'both' || state.chartView === 'pdf') {
+          const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+          grad.addColorStop(0, 'rgba(216, 250, 0, 0.42)');
+          grad.addColorStop(1, 'rgba(216, 250, 0, 0.02)');
+
+          ctx.beginPath();
+          ctx.moveTo(xToPx(xMin), padT + plotH);
+          for (let n = xMin; n <= xMax; n++) {
+            ctx.lineTo(xToPx(n), pdfToPy(getPdfAt(pmf, n)));
+          }
+          ctx.lineTo(xToPx(xMax), padT + plotH);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.beginPath();
+          for (let n = xMin; n <= xMax; n++) {
+            const px = xToPx(n);
+            const py = pdfToPy(getPdfAt(pmf, n));
+            if (n === xMin) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#d8fa00';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // 4. CDF 累计出货率曲线（右轴）
+        if (state.chartView === 'both' || state.chartView === 'cdf') {
+          ctx.beginPath();
+          for (let n = xMin; n <= xMax; n++) {
+            const px = xToPx(n);
+            const py = cdfToPy(getCdfAt(cdf, n));
+            if (n === xMin) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#00e5ff';
+          ctx.lineWidth = 2.4;
+          ctx.stroke();
+        }
+
+        // 5. 均值竖向虚线与标签
+        const meanPx = xToPx(exactMean);
+        if (meanPx >= padL && meanPx <= padL + plotW) {
+          ctx.strokeStyle = 'rgba(216, 250, 0, 0.85)';
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(meanPx, padT);
+          ctx.lineTo(meanPx, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#d8fa00';
+          ctx.font = '700 11px Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`均值 ${exactMean.toFixed(1)}`, meanPx, padT - 9);
+        }
+
+        // 6. 每 20 抽速查节点圆点 (-100 .. +100)
+        for (let off = -100; off <= 100; off += 20) {
+          const n = meanInt + off;
+          if (n < Math.max(1, xMin) || n > xMax) continue;
+          const px = xToPx(n);
+          const py = state.chartView === 'pdf'
+            ? pdfToPy(getPdfAt(pmf, n))
+            : cdfToPy(getCdfAt(cdf, n));
+
+          ctx.beginPath();
+          ctx.arc(px, py, off === 0 ? 4.8 : 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = off === 0 ? '#d8fa00' : '#0d0f14';
+          ctx.fill();
+          ctx.strokeStyle = off === 0 ? '#0d0f14' : '#d8fa00';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        // 7. 用户“我有 X 抽”竖向虚线
+        const bPull = Math.max(0, Math.round(state.budget));
+        if (bPull >= xMin && bPull <= xMax) {
+          const bx = xToPx(bPull);
+          ctx.strokeStyle = '#ff6b00';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(bx, padT);
+          ctx.lineTo(bx, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#ff9447';
+          ctx.font = '700 11px "PingFang SC", sans-serif';
+          const alignRight = bx > padL + plotW - 74;
+          ctx.textAlign = alignRight ? 'right' : 'left';
+          ctx.fillText(`我有${bPull}抽`, bx + (alignRight ? -5 : 5), padT + 15);
+        }
+
+        // 8. 坐标轴刻度文字
+        ctx.font = '11px Consolas, monospace';
+        // X 轴
+        const tickNum = isMobile ? 5 : 8;
+        const xStep = Math.max(10, Math.ceil(((xMax - xMin) / tickNum) / 10) * 10);
+        ctx.fillStyle = '#9aa3b8';
+        ctx.textAlign = 'center';
+        for (let v = Math.ceil(xMin / xStep) * xStep; v <= xMax; v += xStep) {
+          ctx.fillText(`${v}`, xToPx(v), padT + plotH + 19);
+        }
+
+        // 左 Y 轴 (PDF)
+        if (state.chartView === 'both' || state.chartView === 'pdf') {
+          ctx.fillStyle = '#d8fa00';
+          ctx.textAlign = 'right';
+          for (let i = 0; i <= 4; i++) {
+            const val = (yMaxPdf * (4 - i)) / 4;
+            const py = padT + (plotH * i) / 4;
+            ctx.fillText(`${(val * 100).toFixed(2)}%`, padL - 7, py + 4);
+          }
+        }
+
+        // 右 Y 轴 (CDF)
+        if (state.chartView === 'both' || state.chartView === 'cdf') {
+          ctx.fillStyle = '#00e5ff';
+          ctx.textAlign = 'left';
+          for (let i = 0; i <= 4; i++) {
+            const pct = (4 - i) * 25;
+            const py = padT + (plotH * i) / 4;
+            ctx.fillText(`${pct}%`, padL + plotW + 7, py + 4);
+          }
+        }
+
+        // 9. 悬停十字准星与高亮点
+        if (hoverPull !== null && hoverPull >= xMin && hoverPull <= xMax) {
+          const hx = xToPx(hoverPull);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.stroke();
+
+          if (state.chartView === 'both' || state.chartView === 'cdf') {
+            const cy = cdfToPy(getCdfAt(cdf, hoverPull));
+            ctx.beginPath();
+            ctx.arc(hx, cy, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#00e5ff';
+            ctx.fill();
+            ctx.strokeStyle = '#0d0f14';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+
+          if (state.chartView === 'both' || state.chartView === 'pdf') {
+            const py = pdfToPy(getPdfAt(pmf, hoverPull));
+            ctx.beginPath();
+            ctx.arc(hx, py, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#d8fa00';
+            ctx.fill();
+            ctx.strokeStyle = '#0d0f14';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
+
+      function handlePointer(clientX) {
+        if (!currentRes || (state.C === 0 && state.W === 0)) return;
+        const rect = chartWrapper.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const { padL, plotW, xMin, xMax } = chartGeom;
+
+        if (x < padL || x > padL + plotW) {
+          hoverPull = null;
+          tooltipEl.classList.remove('visible');
+          drawChart();
+          return;
+        }
+
+        const n = Math.max(0, Math.round(xMin + ((x - padL) / plotW) * (xMax - xMin)));
+        hoverPull = n;
+
+        const meanInt = Math.round(currentRes.exactMean);
+        const diff = n - meanInt;
+        const diffText = diff === 0 ? '均值 0' : (diff > 0 ? `均值 +${diff}` : `均值 ${diff}`);
+
+        const pdfP = getPdfAt(currentRes.pmf, n);
+        const cdfP = getCdfAt(currentRes.cdf, n);
+        const missP = Math.max(0, 1 - cdfP);
+
+        document.getElementById('ttPulls').textContent = `${n} 抽`;
+        document.getElementById('ttOffset').textContent = diffText;
+        document.getElementById('ttCdf').textContent = `${(cdfP * 100).toFixed(2)}%`;
+        document.getElementById('ttPdf').textContent = `${(pdfP * 100).toFixed(3)}%`;
+        document.getElementById('ttMiss').textContent = `${(missP * 100).toFixed(2)}%`;
+
+        tooltipEl.classList.add('visible');
+        const ttWidth = 232;
+        let left = x + 16;
+        if (left + ttWidth > rect.width - 8) left = x - ttWidth - 16;
+        tooltipEl.style.left = `${Math.max(10, left)}px`;
+        tooltipEl.style.top = '14px';
+
+        drawChart();
+      }
+
+      chartWrapper.addEventListener('mousemove', (e) => handlePointer(e.clientX));
+      chartWrapper.addEventListener('mouseleave', () => {
+        hoverPull = null;
+        tooltipEl.classList.remove('visible');
+        drawChart();
+      });
+      chartWrapper.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) handlePointer(e.touches[0].clientX);
+      }, { passive: true });
+      chartWrapper.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) handlePointer(e.touches[0].clientX);
+      }, { passive: true });
+
+      // =========================================================================
+      // 5. 复制表格（Excel 友好）与导出 CSV + Toast 反馈
+      // =========================================================================
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+      }
+
+      function buildExportRows() {
+        const meanInt = Math.round(currentRes.exactMean);
+        const colName = state.mode === 'net' ? '对应准备抽数' : '对应理论抽数';
+        const rows = [
+          ['相对均值节点', colName, '累计出货概率(CDF)', '未出货风险(1-CDF)', '附近20抽窗口遇见率', '欧非参考评级']
+        ];
+        for (let off = -100; off <= 100; off += 20) {
+          const rawN = meanInt + off;
+          const isClamped = rawN < 0;
+          const displayN = Math.max(0, rawN);
+          const cdfP = isClamped ? 0 : getCdfAt(currentRes.cdf, displayN);
+          const riskP = isClamped ? 1 : Math.max(0, 1 - cdfP);
+          const winP = isClamped ? 0 : getWindowProb(currentRes.pmf, displayN);
+          const rating = getLuckRating(cdfP, isClamped);
+          const nodeLabel = off === 0 ? '均值 (0)' : (off > 0 ? `+${off} 抽` : `${off} 抽`);
+
+          rows.push([
+            nodeLabel,
+            isClamped ? `0 (原${rawN})` : `${displayN}`,
+            `${(cdfP * 100).toFixed(2)}%`,
+            `${(riskP * 100).toFixed(2)}%`,
+            `${(winP * 100).toFixed(2)}%`,
+            rating.text
+          ]);
+        }
+        return rows;
+      }
+
+      document.getElementById('btnCopyTable').addEventListener('click', () => {
+        if (!currentRes || (state.C === 0 && state.W === 0)) {
+          showToast('请先选择至少 1 个目标配置');
+          return;
+        }
+        const tsv = buildExportRows().map((r) => r.join('\t')).join('\n');
+        const ta = document.createElement('textarea');
+        ta.value = tsv;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('表格已复制，可直接 Ctrl+V 粘贴到 Excel！');
+        } catch (err) {
+          showToast('复制失败，请点击右侧按钮导出 CSV');
+        }
+        document.body.removeChild(ta);
+      });
+
+      document.getElementById('btnExportCsv').addEventListener('click', () => {
+        if (!currentRes || (state.C === 0 && state.W === 0)) {
+          showToast('请先选择至少 1 个目标配置');
+          return;
+        }
+        const csv = '\uFEFF' + buildExportRows().map((r) => r.map((v) => `"${v}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `绝区零_${formatConfigCode(state.C, state.W)}_均值前后100抽速查表.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('CSV 速查表已导出');
+      });
+
+      // =========================================================================
+      // 6. 总刷新驱动与事件绑定
+      // =========================================================================
+
+      function updateApp(syncBudgetToMean = false) {
+        syncControlUI();
+
+        const otherMode = state.mode === 'net' ? 'raw' : 'net';
+        currentRes = computeDistribution(state.C, state.W, state.mode);
+        const otherRes = computeDistribution(state.C, state.W, otherMode);
+
+        const budgetSlider = document.getElementById('budgetSlider');
+        const sliderMax = Math.max(200, Math.ceil(currentRes.hardCap / 50) * 50);
+        budgetSlider.max = sliderMax;
+
+        if (syncBudgetToMean) {
+          state.budget = Math.round(currentRes.exactMean);
+          document.getElementById('budgetInput').value = state.budget;
+          budgetSlider.value = state.budget;
+        }
+
+        updateKPIAndBudget(currentRes, otherRes);
+        renderLookupTable(currentRes);
+        renderOverviewTable();
+        drawChart();
+      }
+
+      // 滑块事件
+      document.getElementById('agentSlider').addEventListener('input', (e) => {
+        state.C = Number(e.target.value);
+        updateApp(true);
+      });
+      document.getElementById('wepSlider').addEventListener('input', (e) => {
+        state.W = Number(e.target.value);
+        updateApp(true);
+      });
+
+      // 预设按钮事件
+      document.querySelectorAll('#presetStrip .preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.C = Number(btn.dataset.c);
+          state.W = Number(btn.dataset.w);
+          updateApp(true);
+        });
+      });
+
+      // 口径切换事件
+      document.getElementById('btnModeNet').addEventListener('click', () => {
+        if (state.mode !== 'net') {
+          state.mode = 'net';
+          updateApp(true);
+        }
+      });
+      document.getElementById('btnModeRaw').addEventListener('click', () => {
+        if (state.mode !== 'raw') {
+          state.mode = 'raw';
+          updateApp(true);
+        }
+      });
+
+      // “我有 X 抽”预算联动
+      document.getElementById('budgetInput').addEventListener('input', (e) => {
+        const val = Math.max(0, Number(e.target.value) || 0);
+        state.budget = val;
+        const slider = document.getElementById('budgetSlider');
+        slider.value = Math.min(val, Number(slider.max));
+        const otherRes = computeDistribution(state.C, state.W, state.mode === 'net' ? 'raw' : 'net');
+        updateKPIAndBudget(currentRes, otherRes);
+        drawChart();
+      });
+
+      document.getElementById('budgetSlider').addEventListener('input', (e) => {
+        state.budget = Number(e.target.value);
+        document.getElementById('budgetInput').value = state.budget;
+        const otherRes = computeDistribution(state.C, state.W, state.mode === 'net' ? 'raw' : 'net');
+        updateKPIAndBudget(currentRes, otherRes);
+        drawChart();
+      });
+
+      // 图表视图切换
+      document.querySelectorAll('#chartViewTabs .view-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.chartView = tab.dataset.view;
+          document.querySelectorAll('#chartViewTabs .view-tab').forEach((t) => {
+            t.classList.toggle('active', t.dataset.view === state.chartView);
+          });
+          drawChart();
+        });
+      });
+
+      // 响应式重绘
+      if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => drawChart()).observe(chartWrapper);
+      } else {
+        window.addEventListener('resize', drawChart);
+      }
+
+      // 启动初始化
+      initSegmentedButtons();
+      updateApp(true);
+    })();
+  </script>
+</body>
+</html>
