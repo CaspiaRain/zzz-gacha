@@ -1,0 +1,1581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>绝区零抽卡概率分布与均值速查计算器</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* 自定义滑块样式，适配现代浅蓝色科技感 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e0f2fe;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.45);
+      margin-top: -6px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0369a1;
+    }
+    input[type="range"]::-moz-range-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: #e0f2fe;
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(2, 132, 199, 0.45);
+    }
+    /* 隐藏数字输入框默认箭头 */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    .grid-bg {
+      background-color: #f4f9fd;
+      background-image: radial-gradient(#bae6fd 0.75px, transparent 0.75px);
+      background-size: 22px 22px;
+    }
+  </style>
+</head>
+<body class="grid-bg text-slate-800 antialiased min-h-screen selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- Toast 通知提示框 -->
+  <div id="toast" class="fixed top-5 right-5 z-50 pointer-events-none opacity-0 translate-y-[-10px] transition-all duration-300">
+    <div class="bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg flex items-center gap-2 text-sm font-medium">
+      <svg class="w-4 h-4 text-sky-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>
+      </svg>
+      <span id="toastText">已复制到剪贴板</span>
+    </div>
+  </div>
+
+  <!-- 主容器 -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- 1. 顶部标题区 -->
+    <header class="glass-card rounded-2xl border border-sky-100 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-semibold mb-2">
+          <span class="w-2 h-2 rounded-full bg-sky-500 animate-pulse"></span>
+          Zenless Zone Zero · 精确离散卷积模型
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+          绝区零抽卡概率分布与均值速查计算器
+        </h1>
+        <p class="text-sm text-slate-500 mt-1">
+          基于精确软硬保底概率分布卷积与信号余波 20:1 循环兑换模型，支持从无到 6+5 自由调节与均值前后 100 抽速查
+        </p>
+      </div>
+      <!-- 快捷预设区 -->
+      <div class="flex flex-col items-start md:items-end gap-1.5">
+        <span class="text-xs font-medium text-slate-400">常用目标快捷预设</span>
+        <div class="flex flex-wrap gap-1.5" id="presetButtons">
+          <button data-c="1" data-w="0" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">0+0</button>
+          <button data-c="1" data-w="1" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">0+1</button>
+          <button data-c="2" data-w="1" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">1+1</button>
+          <button data-c="3" data-w="1" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">2+1</button>
+          <button data-c="7" data-w="1" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">6+1</button>
+          <button data-c="7" data-w="5" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">6+5</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2. 自由调节控制面板 -->
+    <section class="glass-card rounded-2xl border border-sky-100 shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- 左侧：目标代理人与目标音擎 -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- 目标限定代理人 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-sky-500"></span>
+                目标限定代理人（独家频段）
+              </label>
+              <span id="charLabelText" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-800">2命（3只）</span>
+            </div>
+            <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 mb-2.5" id="charBtnGroup">
+              <!-- JS 动态渲染 -->
+            </div>
+            <input id="charSlider" type="range" min="0" max="7" step="1" value="3" class="w-full" />
+          </div>
+
+          <!-- 目标限定音擎 -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-sm bg-indigo-500"></span>
+                目标限定音擎（音擎频段）
+              </label>
+              <span id="wepLabelText" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">1精（1把）</span>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5 mb-2.5" id="wepBtnGroup">
+              <!-- JS 动态渲染 -->
+            </div>
+            <input id="wepSlider" type="range" min="0" max="5" step="1" value="1" class="w-full" />
+          </div>
+        </div>
+
+        <!-- 右侧：统计口径 & 我有 X 抽试算器 -->
+        <div class="lg:col-span-5 flex flex-col justify-between gap-4 lg:border-l lg:border-sky-100 lg:pl-6">
+          <!-- 统计口径切换 -->
+          <div>
+            <label class="text-sm font-bold text-slate-800 block mb-2">统计口径切换</label>
+            <div class="grid grid-cols-2 p-1 rounded-xl bg-sky-50 border border-sky-200/80 gap-1">
+              <button id="modeNetBtn" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-sm">
+                现实需准备抽数
+                <span class="block text-[10px] font-normal opacity-90">含信号余波循环</span>
+              </button>
+              <button id="modeRawBtn" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-sky-700">
+                理论总抽卡数
+                <span class="block text-[10px] font-normal opacity-80">不含余波返还</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- “我有 X 抽”即时试算器 -->
+          <div class="bg-gradient-to-br from-sky-50 to-blue-50/60 rounded-xl border border-sky-200/70 p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="userPullsInput" class="text-sm font-bold text-sky-900 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                </svg>
+                “我有 X 抽”即时试算
+              </label>
+              <div class="flex items-center gap-1.5">
+                <input id="userPullsInput" type="number" min="0" max="2000" value="300"
+                  class="w-20 px-2.5 py-1 text-right text-sm font-bold text-sky-900 bg-white border border-sky-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-500" />
+                <span class="text-xs font-semibold text-slate-500">抽</span>
+              </div>
+            </div>
+            <input id="userPullsSlider" type="range" min="0" max="600" step="1" value="300" class="w-full" />
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div class="text-slate-600">
+                集齐概率 <span class="font-mono font-bold text-sky-700 text-sm" id="userCdfText">--%</span>
+              </div>
+              <div class="text-slate-600">
+                附近20抽遇见率 <span class="font-mono font-bold text-indigo-600 text-sm" id="userWinText">--%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 折叠式进阶设置 -->
+      <div class="border-t border-sky-100 pt-3">
+        <button id="toggleAdvancedBtn" class="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-sky-700 transition">
+          <svg id="advancedChevron" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+          </svg>
+          进阶模型参数设置（A级满命状态 / 常驻S余波档位 / 抽卡顺序）
+        </button>
+        <div id="advancedPanel" class="hidden mt-3 pt-3 border-t border-dashed border-sky-100 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <!-- A级代理人是否满命 -->
+          <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/70">
+            <div class="font-semibold text-slate-700 mb-2">A级代理人满命状态</div>
+            <div class="flex gap-2">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="aRankFull" value="full" checked class="text-sky-600 focus:ring-sky-500" />
+                <span>已满命 (返20余波)</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="aRankFull" value="notFull" class="text-sky-600 focus:ring-sky-500" />
+                <span>未满命 (返8余波)</span>
+              </label>
+            </div>
+          </div>
+          <!-- 歪出常驻S余波档位 -->
+          <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/70">
+            <div class="font-semibold text-slate-700 mb-2">歪出常驻S级代理人余波</div>
+            <div class="flex flex-wrap gap-2.5">
+              <label class="flex items-center gap-1 cursor-pointer">
+                <input type="radio" name="stdSRefund" value="0" class="text-sky-600 focus:ring-sky-500" />
+                <span>首次(0)</span>
+              </label>
+              <label class="flex items-center gap-1 cursor-pointer">
+                <input type="radio" name="stdSRefund" value="2" checked class="text-sky-600 focus:ring-sky-500" />
+                <span>2~7次(40)</span>
+              </label>
+              <label class="flex items-center gap-1 cursor-pointer">
+                <input type="radio" name="stdSRefund" value="5" class="text-sky-600 focus:ring-sky-500" />
+                <span>8次+(100)</span>
+              </label>
+            </div>
+          </div>
+          <!-- 抽卡顺序 -->
+          <div class="bg-slate-50/80 p-3 rounded-xl border border-slate-200/70">
+            <div class="font-semibold text-slate-700 mb-2">抽卡顺序（影响最后一金余波延迟）</div>
+            <div class="flex gap-2.5">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="pullOrder" value="charFirst" checked class="text-sky-600 focus:ring-sky-500" />
+                <span>先角色后音擎</span>
+              </label>
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="pullOrder" value="wepFirst" class="text-sky-600 focus:ring-sky-500" />
+                <span>先音擎后角色</span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 核心统计指标栏（4张数据卡片） -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- 卡片1：当前目标配置 -->
+      <div class="glass-card rounded-2xl border border-sky-100 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">当前目标配置</span>
+          <span id="statModeBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-100 text-sky-700">含余波</span>
+        </div>
+        <div class="mt-2">
+          <div id="statConfigTitle" class="text-2xl sm:text-3xl font-extrabold text-slate-900">2+1</div>
+          <div id="statConfigSub" class="text-xs text-slate-500 mt-1">3只限定角色 + 1把限定音擎</div>
+        </div>
+      </div>
+
+      <!-- 卡片2：数学期望（均值） -->
+      <div class="glass-card rounded-2xl border border-sky-200 bg-gradient-to-br from-white to-sky-50/70 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-sky-700 uppercase tracking-wider">数学期望（均值 μ）</span>
+          <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+        </div>
+        <div class="mt-2">
+          <div class="flex items-baseline gap-1.5">
+            <span id="statMean" class="text-2xl sm:text-3xl font-extrabold text-sky-700 font-mono">293.8</span>
+            <span class="text-sm font-semibold text-sky-600">抽</span>
+          </div>
+          <div id="statMeanCompare" class="text-xs text-slate-500 mt-1">理论总抽数均值：342.7 抽</div>
+        </div>
+      </div>
+
+      <!-- 卡片3：中位数 & 80% / 90% 稳妥线 -->
+      <div class="glass-card rounded-2xl border border-sky-100 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">分位线（50% / 80% / 90%）</span>
+        </div>
+        <div class="mt-2">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xs text-slate-500">中位数</span>
+            <span id="statMedian" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">291</span>
+            <span class="text-sm font-semibold text-slate-500">抽</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1 flex items-center gap-3">
+            <span>80%线：<strong id="statP80" class="text-slate-700 font-mono">358</strong>抽</span>
+            <span>90%线：<strong id="statP90" class="text-slate-700 font-mono">396</strong>抽</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 卡片4：标准差 & 绝对保底上限 -->
+      <div class="glass-card rounded-2xl border border-sky-100 shadow-sm p-4 sm:p-5 flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">波动幅度 & 绝对上限</span>
+        </div>
+        <div class="mt-2">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xs text-slate-500">标准差 σ</span>
+            <span id="statStd" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">76.5</span>
+            <span class="text-sm font-semibold text-slate-500">抽</span>
+          </div>
+          <div class="text-xs text-slate-500 mt-1">
+            全歪全吃满硬保底上限：<strong id="statHardCap" class="text-rose-600 font-mono">604</strong> 抽
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 核心交互图表区 -->
+    <section class="glass-card rounded-2xl border border-sky-100 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">抽数概率分布与累计出货率曲线</h2>
+          <p class="text-xs text-slate-500 mt-0.5">移动鼠标或触摸图表查看任意抽数的精确遇见概率；浅蓝高亮区为【均值 ±100 抽】核查范围</p>
+        </div>
+        <!-- 图表视图切换 -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 self-start sm:self-auto">
+          <button data-view="both" class="chart-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition">综合双轴</button>
+          <button data-view="pdf" class="chart-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">概率分布 (PDF)</button>
+          <button data-view="cdf" class="chart-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition">累计出货率 (CDF)</button>
+        </div>
+      </div>
+
+      <!-- 图例说明 -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 mb-3">
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-sky-400/50 border border-sky-500"></span>单抽遇见概率 (PDF)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 bg-indigo-600 rounded-full"></span>累计出货率 (CDF)</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm bg-sky-200/50 border border-dashed border-sky-400"></span>均值 ±100 抽区</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>每20抽速查节点</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3.5 h-0.5 bg-amber-500 border-t border-dashed border-amber-500"></span>我的预算抽数</span>
+      </div>
+
+      <!-- Canvas 容器 -->
+      <div id="chartWrapper" class="relative w-full h-[320px] sm:h-[380px] select-none touch-none">
+        <canvas id="probChart" class="w-full h-full block"></canvas>
+        <!-- 悬浮 Tooltip -->
+        <div id="chartTooltip" class="hidden pointer-events-none absolute z-20 bg-slate-900/95 text-white rounded-xl shadow-xl p-3 text-xs w-56 border border-slate-700/80 backdrop-blur-sm">
+          <div class="flex items-center justify-between border-b border-slate-700 pb-1.5 mb-2">
+            <span class="font-bold text-sky-300 text-sm font-mono" id="ttPulls">300 抽</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono" id="ttOffset">均值 +6</span>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex justify-between">
+              <span class="text-slate-400">累计出货率 P(≤N)</span>
+              <span class="font-bold text-emerald-400 font-mono" id="ttCdf">54.21%</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">恰好第 N 抽达成</span>
+              <span class="font-semibold text-sky-300 font-mono" id="ttPdf">0.512%</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">20抽窗口遇见率</span>
+              <span class="font-semibold text-indigo-300 font-mono" id="ttWin">10.18%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 重点功能：均值前后 100 抽快速核查表 + 常见配置全览表 -->
+    <section class="glass-card rounded-2xl border border-sky-100 shadow-sm overflow-hidden">
+      <!-- 顶部标签栏与导出按钮 -->
+      <div class="p-4 sm:p-5 border-b border-sky-100 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white/60">
+        <div class="flex items-center gap-2">
+          <button id="tabLookupBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition">
+            均值前后 100 抽速查表（每20抽）
+          </button>
+          <button id="tabOverviewBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-sky-50 hover:text-sky-700 transition">
+            常见配置全览表（0+0 ~ 6+5）
+          </button>
+        </div>
+        <div id="tableActionBtns" class="flex items-center gap-2">
+          <button id="copyTableBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            一键复制表格（可粘贴到 Excel）
+          </button>
+          <button id="exportCsvBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+            </svg>
+            导出 CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab 1: 均值前后 100 抽速查表 -->
+      <div id="panelLookup" class="overflow-x-auto">
+        <div class="px-5 py-2.5 bg-sky-50/60 border-b border-sky-100 text-xs text-slate-600 flex flex-wrap items-center justify-between gap-2">
+          <span>当前基准：目标 <strong id="lookupTargetName" class="text-sky-800">2+1</strong>，四舍五入整数均值 <strong id="lookupMeanInt" class="text-sky-800 font-mono">294</strong> 抽（精确值 <span id="lookupMeanExact" class="font-mono">293.8</span> 抽）</span>
+          <span class="text-slate-400">* 20抽窗口遇见概率指以该节点 N 为中心，在 [N-10, N+9] 共 20 抽区间内恰好达成的概率</span>
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/90 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200/80">
+              <th class="py-3 px-4 font-semibold">相对均值节点</th>
+              <th class="py-3 px-4 font-semibold" id="lookupPullsColHeader">对应准备抽数</th>
+              <th class="py-3 px-4 font-semibold min-w-[180px]">累计出货概率 P(≤N)</th>
+              <th class="py-3 px-4 font-semibold">未出货风险 P(&gt;N)</th>
+              <th class="py-3 px-4 font-semibold">20抽窗口遇见概率</th>
+              <th class="py-3 px-4 font-semibold">欧非等级</th>
+            </tr>
+          </thead>
+          <tbody id="lookupTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- JS 动态填充 -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Tab 2: 常见配置全览表 -->
+      <div id="panelOverview" class="hidden overflow-x-auto">
+        <div class="px-5 py-2.5 bg-sky-50/60 border-b border-sky-100 text-xs text-slate-600">
+          点击任意配置行即可一键切换上方控制面板与图表数据（当前按 <strong id="overviewModeText" class="text-sky-800">现实需准备抽数</strong> 计算）
+        </div>
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/90 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200/80">
+              <th class="py-3 px-4 font-semibold">配置</th>
+              <th class="py-3 px-4 font-semibold">均值 μ</th>
+              <th class="py-3 px-4 font-semibold">中位数 (50%)</th>
+              <th class="py-3 px-4 font-semibold">80% 稳妥线</th>
+              <th class="py-3 px-4 font-semibold">90% 稳妥线</th>
+              <th class="py-3 px-4 font-semibold">均值-100 累计率</th>
+              <th class="py-3 px-4 font-semibold">均值 累计率</th>
+              <th class="py-3 px-4 font-semibold">均值+100 累计率</th>
+            </tr>
+          </thead>
+          <tbody id="overviewTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- JS 动态填充 -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. 底部模型说明脚注 -->
+    <footer class="text-xs text-slate-500 leading-relaxed px-2 pb-6 space-y-1">
+      <p>
+        <strong>模型说明：</strong>本工具采用精确离散概率分布卷积计算（非正态分布近似）。软保底机制为：独家频段（代理人）第 74 抽起每抽概率 +6% 至第 90 抽必出（单金理论均值 62.304 抽，综合概率约 1.605%）；音擎频段（专武）第 65 抽起每抽概率 +6% 至第 80 抽必出（单金理论均值 49.893 抽，综合概率约 2.004%）。
+      </p>
+      <p>
+        与官方规则页公示的四舍五入综合概率（1.600% / 2.000%）相比，单限定金均值存在约 0.2~0.3 抽的微小差异。信号余波按 20:1 折算抽数并采用线性插值分箱，确保数学期望零截断偏差，同时默认计入“最后一金返还的 40 余波无法用于抽取本次目标本身”的现实延迟修正。
+      </p>
+    </footer>
+
+  </div>
+
+  <!-- 核心逻辑脚本 -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. 精确单金概率分布与离散卷积预计算
+      // =========================================================================
+
+      /**
+       * 生成单金出货抽数的精确离散概率质量函数 (PMF)
+       * @param {number} baseP 基础概率
+       * @param {number} softStart 软保底开始抽数 (1-indexed)
+       * @param {number} step 软保底每抽递增概率
+       * @param {number} hardPity 硬保底抽数
+       * @returns {Float64Array} 下标 k (1..hardPity) 表示恰好第 k 抽首次出金的概率
+       */
+      function buildSingleGoldPMF(baseP, softStart, step, hardPity) {
+        const pmf = new Float64Array(hardPity + 1);
+        let survival = 1.0;
+        for (let k = 1; k <= hardPity; k++) {
+          let p = k < softStart ? baseP : Math.min(1.0, baseP + step * (k - softStart + 1));
+          if (k === hardPity) p = 1.0;
+          pmf[k] = survival * p;
+          survival *= (1.0 - p);
+        }
+        return pmf;
+      }
+
+      /**
+       * 两个离散分布的精确卷积
+       * @param {Float64Array} a
+       * @param {Float64Array} b
+       * @returns {Float64Array}
+       */
+      function convolve(a, b) {
+        const res = new Float64Array(a.length + b.length - 1);
+        for (let i = 0; i < a.length; i++) {
+          const ai = a[i];
+          if (ai === 0) continue;
+          for (let j = 0; j < b.length; j++) {
+            const bj = b[j];
+            if (bj === 0) continue;
+            res[i + j] += ai * bj;
+          }
+        }
+        return res;
+      }
+
+      // 预计算角色单金 (90硬保底, 74起+6%) 与 音擎单金 (80硬保底, 65起+6%)
+      const singleCharPMF = buildSingleGoldPMF(0.006, 74, 0.06, 90);
+      const singleWepPMF  = buildSingleGoldPMF(0.010, 65, 0.06, 80);
+
+      // 预计算自卷积 charConv[0..14] 和 wepConv[0..10]
+      const charConv = [new Float64Array([1.0])];
+      for (let i = 1; i <= 14; i++) {
+        charConv.push(convolve(charConv[i - 1], singleCharPMF));
+      }
+      const wepConv = [new Float64Array([1.0])];
+      for (let i = 1; i <= 10; i++) {
+        wepConv.push(convolve(wepConv[i - 1], singleWepPMF));
+      }
+
+      // 预计算二项分布概率 B(n, p)
+      function binomPMF(n, k, p) {
+        if (k < 0 || k > n) return 0;
+        let comb = 1;
+        for (let i = 1; i <= k; i++) {
+          comb = comb * (n - i + 1) / i;
+        }
+        return comb * Math.pow(p, k) * Math.pow(1 - p, n - k);
+      }
+
+      // =========================================================================
+      // 2. 状态管理与核心分布计算引擎
+      // =========================================================================
+
+      const state = {
+        C: 3,               // 目标限定代理人数量: 0=不抽, 1=0命, ..., 7=6命 (默认 2命=3只)
+        W: 1,               // 目标限定音擎数量: 0=不抽, 1=1精, ..., 5=5精 (默认 1精=1把)
+        mode: 'net',        // 'net' (现实需准备抽数含余波) | 'raw' (理论总抽卡数不含余波)
+        aRankFull: 'full',  // 'full' (满命20余波) | 'notFull' (未满命8余波)
+        stdSRefund: 2,      // 歪常驻S返还抽数: 0 (0余波) | 2 (40余波) | 5 (100余波)
+        pullOrder: 'charFirst', // 'charFirst' | 'wepFirst'
+        chartView: 'both',  // 'both' | 'pdf' | 'cdf'
+        activeTab: 'lookup',// 'lookup' | 'overview'
+        userPulls: 300,     // “我有 X 抽”参考线
+      };
+
+      let currentResult = null; // 当前计算出的分布与统计指标
+
+      /**
+       * 计算指定配置与参数下的精确离散分布（含净值线性插值分箱）
+       */
+      function computeDistribution(C, W, mode, aRankFull, stdSRefund, pullOrder) {
+        if (C === 0 && W === 0) {
+          const pmf = new Float64Array([1.0]);
+          const cdf = new Float64Array([1.0]);
+          return { pmf, cdf, mean: 0, std: 0, median: 0, p80: 0, p90: 0, hardCap: 0, minPull: 0, maxPull: 0 };
+        }
+
+        // A级返还率（折合抽数 / 每原始抽）
+        const rAc = aRankFull === 'full' ? (0.144 * 18 / 20) : (0.144 * 8 / 20);
+        const rAw = aRankFull === 'full' ? (0.180 * 9.2 / 20) : (0.180 * 8 / 20);
+
+        let pmf;
+        let hardCap;
+
+        if (mode === 'raw') {
+          // 原始理论总抽数分布
+          const distC = new Float64Array(C * 2 * 90 + 1);
+          for (let lc = 0; lc <= C; lc++) {
+            const wProb = binomPMF(C, lc, 0.5);
+            const conv = charConv[C + lc];
+            for (let n = 0; n < conv.length; n++) {
+              distC[n] += wProb * conv[n];
+            }
+          }
+          const distW = new Float64Array(W * 2 * 80 + 1);
+          for (let lw = 0; lw <= W; lw++) {
+            const wProb = binomPMF(W, lw, 0.25);
+            const conv = wepConv[W + lw];
+            for (let n = 0; n < conv.length; n++) {
+              distW[n] += wProb * conv[n];
+            }
+          }
+          pmf = convolve(distC, distW);
+          hardCap = C * 180 + W * 160;
+        } else {
+          // 现实需准备抽数（含信号余波循环 + 线性插值分箱）
+          // 1. 角色池净消耗分布
+          const maxRawC = C * 2 * 90;
+          const distNetC = new Float64Array(maxRawC + 10);
+          if (C === 0) {
+            distNetC[0] = 1.0;
+          } else {
+            const repeatLimC = Math.max(0, C - 1);
+            for (let lc = 0; lc <= C; lc++) {
+              const wProb = binomPMF(C, lc, 0.5);
+              const conv = charConv[C + lc];
+              const sCashC = repeatLimC * 2 + lc * stdSRefund;
+              for (let nc = 0; nc < conv.length; nc++) {
+                const p = wProb * conv[nc];
+                if (p === 0) continue;
+                const valC = Math.max(0, nc * (1 - rAc) - sCashC);
+                const lo = Math.floor(valC);
+                const frac = valC - lo;
+                distNetC[lo] += p * (1 - frac);
+                if (lo + 1 < distNetC.length) {
+                  distNetC[lo + 1] += p * frac;
+                }
+              }
+            }
+          }
+
+          // 2. 音擎池净消耗分布
+          const maxRawW = W * 2 * 80;
+          const distNetW = new Float64Array(maxRawW + 10);
+          if (W === 0) {
+            distNetW[0] = 1.0;
+          } else {
+            for (let lw = 0; lw <= W; lw++) {
+              const wProb = binomPMF(W, lw, 0.25);
+              const conv = wepConv[W + lw];
+              const sCashW = (W + lw) * 2;
+              for (let nw = 0; nw < conv.length; nw++) {
+                const p = wProb * conv[nw];
+                if (p === 0) continue;
+                const valW = Math.max(0, nw * (1 - rAw) - sCashW);
+                const lo = Math.floor(valW);
+                const frac = valW - lo;
+                distNetW[lo] += p * (1 - frac);
+                if (lo + 1 < distNetW.length) {
+                  distNetW[lo + 1] += p * frac;
+                }
+              }
+            }
+          }
+
+          // 3. 卷积角色与音擎净消耗
+          const convNet = convolve(distNetC, distNetW);
+
+          // 4. 计算最后一金返还延迟修正 (+2 或 +0)
+          let lastGoldRefund = 0;
+          if (pullOrder === 'charFirst') {
+            lastGoldRefund = (W > 0 || C >= 2) ? 2 : 0;
+          } else {
+            // 先音擎后角色：若 C=0 则最后一金是音擎(+2)；若 C=1 则最后一金是首发0命角色(+0)；若 C>=2 则是重复角色(+2)
+            lastGoldRefund = (C === 1) ? 0 : 2;
+          }
+
+          // 5. 整体平移 +lastGoldRefund，且最小值钳位至 Math.max(1, C + W)
+          const minAllowed = Math.max(1, C + W);
+          pmf = new Float64Array(convNet.length + lastGoldRefund + 2);
+          for (let i = 0; i < convNet.length; i++) {
+            const p = convNet[i];
+            if (p === 0) continue;
+            const targetIdx = Math.max(minAllowed, i + lastGoldRefund);
+            pmf[targetIdx] += p;
+          }
+
+          // 绝对保底上限（全歪全吃满硬保底）
+          const maxNetC = C === 0 ? 0 : Math.max(0, (C * 180) * (1 - rAc) - (Math.max(0, C - 1) * 2 + C * stdSRefund));
+          const maxNetW = W === 0 ? 0 : Math.max(0, (W * 160) * (1 - rAw) - (W * 2 * 2));
+          hardCap = Math.ceil(maxNetC + maxNetW + lastGoldRefund);
+        }
+
+        // 计算 CDF 与统计指标
+        const cdf = new Float64Array(pmf.length);
+        let acc = 0;
+        let mean = 0;
+        let minPull = -1;
+        let maxPull = 0;
+        for (let i = 0; i < pmf.length; i++) {
+          const p = pmf[i];
+          if (p > 1e-12) {
+            if (minPull === -1) minPull = i;
+            maxPull = i;
+          }
+          acc += p;
+          cdf[i] = Math.min(1.0, acc);
+          mean += i * p;
+        }
+
+        let variance = 0;
+        for (let i = 0; i < pmf.length; i++) {
+          const p = pmf[i];
+          if (p > 0) {
+            const diff = i - mean;
+            variance += diff * diff * p;
+          }
+        }
+        const std = Math.sqrt(variance);
+
+        const getQuantile = (q) => {
+          for (let i = 0; i < cdf.length; i++) {
+            if (cdf[i] >= q) return i;
+          }
+          return maxPull;
+        };
+
+        return {
+          pmf,
+          cdf,
+          mean,
+          std,
+          median: getQuantile(0.5),
+          p80: getQuantile(0.8),
+          p90: getQuantile(0.9),
+          hardCap,
+          minPull: Math.max(0, minPull),
+          maxPull
+        };
+      }
+
+      /**
+       * 计算以节点 N 为中心的 20 抽窗口 [N-10, N+9] 内的遇见概率
+       */
+      function getWindowProb(pmf, centerN) {
+        let sum = 0;
+        const start = Math.max(0, centerN - 10);
+        const end = Math.min(pmf.length - 1, centerN + 9);
+        for (let i = start; i <= end; i++) {
+          sum += pmf[i];
+        }
+        return sum;
+      }
+
+      /**
+       * 获取某抽数 N 的累计概率 P(<=N)
+       */
+      function getCdfAt(cdf, n) {
+        if (n < 0) return 0;
+        if (n >= cdf.length) return 1.0;
+        return cdf[n];
+      }
+
+      /**
+       * 格式化目标配置名称 (如 2+1, 0+0, 仅1精音擎)
+       */
+      function formatConfigName(C, W) {
+        if (C === 0 && W === 0) return '未选择目标';
+        if (C > 0 && W > 0) return `${C - 1}+${W}`;
+        if (C > 0 && W === 0) return `${C - 1}+0`;
+        return `0角色+${W}精音擎`;
+      }
+
+      function formatConfigSub(C, W) {
+        if (C === 0 && W === 0) return '请至少选择 1 个角色或音擎';
+        const parts = [];
+        if (C > 0) parts.push(`${C}只限定角色(${C - 1}命)`);
+        if (W > 0) parts.push(`${W}把限定音擎(${W}精)`);
+        return parts.join(' + ');
+      }
+
+      /**
+       * 根据累计概率返回欧非等级标签
+       */
+      function getLuckBadge(cdfProb, isUnreachable) {
+        if (isUnreachable) {
+          return { text: '不可达', cls: 'bg-slate-100 text-slate-400 border-slate-200' };
+        }
+        if (cdfProb < 0.05) return { text: '顶级欧皇', cls: 'bg-amber-100 text-amber-800 border-amber-200' };
+        if (cdfProb < 0.20) return { text: '欧气满满', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' };
+        if (cdfProb < 0.42) return { text: '偏欧', cls: 'bg-teal-50 text-teal-700 border-teal-200' };
+        if (cdfProb <= 0.58) return { text: '均值水平', cls: 'bg-sky-100 text-sky-800 border-sky-200' };
+        if (cdfProb <= 0.80) return { text: '偏非', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+        if (cdfProb <= 0.94) return { text: '非酋预警', cls: 'bg-orange-100 text-orange-800 border-orange-200' };
+        return { text: '深度非酋', cls: 'bg-rose-100 text-rose-800 border-rose-200' };
+      }
+
+      // =========================================================================
+      // 3. UI 渲染与联动
+      // =========================================================================
+
+      const charLabels = ['不抽', '0命', '1命', '2命', '3命', '4命', '5命', '6命'];
+      const wepLabels  = ['不抽', '1精', '2精', '3精', '4精', '5精'];
+
+      function initControlButtons() {
+        const charGroup = document.getElementById('charBtnGroup');
+        charGroup.innerHTML = '';
+        charLabels.forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          btn.dataset.val = idx;
+          btn.className = 'char-opt-btn py-1.5 px-1 rounded-lg text-xs font-semibold border transition text-center';
+          btn.textContent = lbl;
+          btn.addEventListener('click', () => {
+            state.C = idx;
+            document.getElementById('charSlider').value = idx;
+            updateAll(true);
+          });
+          charGroup.appendChild(btn);
+        });
+
+        const wepGroup = document.getElementById('wepBtnGroup');
+        wepGroup.innerHTML = '';
+        wepLabels.forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          btn.dataset.val = idx;
+          btn.className = 'wep-opt-btn py-1.5 px-1 rounded-lg text-xs font-semibold border transition text-center';
+          btn.textContent = lbl;
+          btn.addEventListener('click', () => {
+            state.W = idx;
+            document.getElementById('wepSlider').value = idx;
+            updateAll(true);
+          });
+          wepGroup.appendChild(btn);
+        });
+      }
+
+      function syncControlsUI() {
+        // 角色按钮高亮
+        document.querySelectorAll('.char-opt-btn').forEach((btn) => {
+          const v = Number(btn.dataset.val);
+          if (v === state.C) {
+            btn.className = 'char-opt-btn py-1.5 px-1 rounded-lg text-xs font-bold border border-sky-600 bg-sky-600 text-white shadow-sm transition text-center';
+          } else {
+            btn.className = 'char-opt-btn py-1.5 px-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:border-sky-300 hover:text-sky-700 transition text-center';
+          }
+        });
+        document.getElementById('charSlider').value = state.C;
+        document.getElementById('charLabelText').textContent = state.C === 0 ? '不抽（0只）' : `${state.C - 1}命（${state.C}只）`;
+
+        // 音擎按钮高亮
+        document.querySelectorAll('.wep-opt-btn').forEach((btn) => {
+          const v = Number(btn.dataset.val);
+          if (v === state.W) {
+            btn.className = 'wep-opt-btn py-1.5 px-1 rounded-lg text-xs font-bold border border-indigo-600 bg-indigo-600 text-white shadow-sm transition text-center';
+          } else {
+            btn.className = 'wep-opt-btn py-1.5 px-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:text-indigo-700 transition text-center';
+          }
+        });
+        document.getElementById('wepSlider').value = state.W;
+        document.getElementById('wepLabelText').textContent = state.W === 0 ? '不抽（0把）' : `${state.W}精（${state.W}把）`;
+
+        // 预设按钮高亮
+        document.querySelectorAll('.preset-btn').forEach((btn) => {
+          const pc = Number(btn.dataset.c);
+          const pw = Number(btn.dataset.w);
+          if (pc === state.C && pw === state.W) {
+            btn.className = 'preset-btn px-3 py-1.5 rounded-lg text-xs font-bold border border-sky-600 bg-sky-600 text-white shadow-sm transition';
+          } else {
+            btn.className = 'preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-200 bg-white text-sky-700 hover:bg-sky-50 transition';
+          }
+        });
+
+        // 口径切换按钮
+        const netBtn = document.getElementById('modeNetBtn');
+        const rawBtn = document.getElementById('modeRawBtn');
+        if (state.mode === 'net') {
+          netBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-sm';
+          rawBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-sky-700';
+        } else {
+          rawBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-sky-600 text-white shadow-sm';
+          netBtn.className = 'py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-sky-700';
+        }
+      }
+
+      function updateStatsCards(res, otherRes) {
+        document.getElementById('statModeBadge').textContent = state.mode === 'net' ? '含余波' : '不含余波';
+        document.getElementById('statConfigTitle').textContent = formatConfigName(state.C, state.W);
+        document.getElementById('statConfigSub').textContent = formatConfigSub(state.C, state.W);
+
+        document.getElementById('statMean').textContent = res.mean.toFixed(1);
+        const otherLabel = state.mode === 'net' ? '理论总抽数均值' : '现实需准备均值';
+        document.getElementById('statMeanCompare').textContent = `${otherLabel}：${otherRes.mean.toFixed(1)} 抽`;
+
+        document.getElementById('statMedian').textContent = res.median;
+        document.getElementById('statP80').textContent = res.p80;
+        document.getElementById('statP90').textContent = res.p90;
+        document.getElementById('statStd').textContent = res.std.toFixed(1);
+        document.getElementById('statHardCap').textContent = res.hardCap;
+      }
+
+      function updateUserPullsDisplay() {
+        if (!currentResult) return;
+        const x = Math.max(0, Math.round(state.userPulls));
+        const cdfVal = getCdfAt(currentResult.cdf, x);
+        const winVal = getWindowProb(currentResult.pmf, x);
+        document.getElementById('userCdfText').textContent = (cdfVal * 100).toFixed(2) + '%';
+        document.getElementById('userWinText').textContent = (winVal * 100).toFixed(2) + '%';
+      }
+
+      /**
+       * 渲染均值前后 100 抽速查表（每 20 抽为节点）
+       */
+      function renderLookupTable(res) {
+        const tbody = document.getElementById('lookupTableBody');
+        tbody.innerHTML = '';
+
+        const meanInt = Math.round(res.mean);
+        document.getElementById('lookupTargetName').textContent = formatConfigName(state.C, state.W);
+        document.getElementById('lookupMeanInt').textContent = meanInt;
+        document.getElementById('lookupMeanExact').textContent = res.mean.toFixed(1);
+        document.getElementById('lookupPullsColHeader').textContent = state.mode === 'net' ? '对应准备抽数' : '对应理论抽数';
+
+        if (state.C === 0 && state.W === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">请在上方至少选择 1 个限定代理人或限定音擎</td></tr>`;
+          return;
+        }
+
+        const offsets = [-100, -80, -60, -40, -20, 0, 20, 40, 60, 80, 100];
+        offsets.forEach((off) => {
+          const n = meanInt + off;
+          const isZero = off === 0;
+          const isUnreachable = n < 0;
+
+          const cdfP = isUnreachable ? 0 : getCdfAt(res.cdf, n);
+          const failP = isUnreachable ? 1 : Math.max(0, 1 - cdfP);
+          const winP = isUnreachable ? 0 : getWindowProb(res.pmf, n);
+          const badge = getLuckBadge(cdfP, isUnreachable);
+
+          const offText = isZero ? '均值 (0)' : (off > 0 ? `均值 +${off}` : `均值 ${off}`);
+          const pullsText = isUnreachable ? `${n} 抽 (<0 不可达)` : `${n} 抽`;
+
+          const tr = document.createElement('tr');
+          tr.className = isZero
+            ? 'bg-sky-50/90 font-semibold border-y-2 border-sky-300/80'
+            : 'hover:bg-sky-50/40 transition-colors';
+
+          tr.innerHTML = `
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="${isZero ? 'inline-flex items-center gap-1.5 text-sky-800 font-bold' : 'text-slate-700 font-medium'}">
+                ${isZero ? '<span class="w-2 h-2 rounded-full bg-sky-600"></span>' : ''}
+                ${offText}
+              </span>
+            </td>
+            <td class="py-3 px-4 font-mono whitespace-nowrap ${isUnreachable ? 'text-slate-400 text-xs' : 'text-slate-900 font-bold'}">
+              ${pullsText}
+            </td>
+            <td class="py-3 px-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-24 sm:w-28 h-2.5 bg-slate-100 rounded-full overflow-hidden shrink-0 border border-slate-200/60">
+                  <div class="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-600" style="width: ${(cdfP * 100).toFixed(1)}%"></div>
+                </div>
+                <span class="font-mono font-bold ${isUnreachable ? 'text-slate-400' : 'text-sky-700'}">${(cdfP * 100).toFixed(2)}%</span>
+              </div>
+            </td>
+            <td class="py-3 px-4 font-mono whitespace-nowrap ${failP > 0.5 ? 'text-rose-600/90' : 'text-slate-500'}">
+              ${(failP * 100).toFixed(2)}%
+            </td>
+            <td class="py-3 px-4 font-mono whitespace-nowrap text-indigo-700 font-medium">
+              ${(winP * 100).toFixed(2)}%
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold border ${badge.cls}">
+                ${badge.text}
+              </span>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      /**
+       * 渲染常见配置全览表 (0+0 ~ 6+5)
+       */
+      function renderOverviewTable() {
+        const tbody = document.getElementById('overviewTableBody');
+        tbody.innerHTML = '';
+        document.getElementById('overviewModeText').textContent = state.mode === 'net' ? '现实需准备抽数（含余波）' : '理论总抽卡数（不含余波）';
+
+        const configs = [
+          { name: '0+0', C: 1, W: 0 },
+          { name: '0+1', C: 1, W: 1 },
+          { name: '1+0', C: 2, W: 0 },
+          { name: '1+1', C: 2, W: 1 },
+          { name: '2+0', C: 3, W: 0 },
+          { name: '2+1', C: 3, W: 1 },
+          { name: '3+1', C: 4, W: 1 },
+          { name: '6+1', C: 7, W: 1 },
+          { name: '6+5', C: 7, W: 5 },
+        ];
+
+        configs.forEach((cfg) => {
+          const r = computeDistribution(cfg.C, cfg.W, state.mode, state.aRankFull, state.stdSRefund, state.pullOrder);
+          const mInt = Math.round(r.mean);
+          const pMinus100 = getCdfAt(r.cdf, mInt - 100);
+          const pMean     = getCdfAt(r.cdf, mInt);
+          const pPlus100  = getCdfAt(r.cdf, mInt + 100);
+          const isCurrent = (cfg.C === state.C && cfg.W === state.W);
+
+          const tr = document.createElement('tr');
+          tr.className = `cursor-pointer transition-colors ${isCurrent ? 'bg-sky-50/90 font-semibold' : 'hover:bg-sky-50/50'}`;
+          tr.innerHTML = `
+            <td class="py-3 px-4 font-bold text-sky-800 whitespace-nowrap">${cfg.name}</td>
+            <td class="py-3 px-4 font-mono font-bold text-slate-900">${r.mean.toFixed(1)}</td>
+            <td class="py-3 px-4 font-mono text-slate-700">${r.median}</td>
+            <td class="py-3 px-4 font-mono text-slate-700">${r.p80}</td>
+            <td class="py-3 px-4 font-mono text-slate-700">${r.p90}</td>
+            <td class="py-3 px-4 font-mono text-teal-700">${(pMinus100 * 100).toFixed(2)}%</td>
+            <td class="py-3 px-4 font-mono text-sky-700 font-semibold">${(pMean * 100).toFixed(2)}%</td>
+            <td class="py-3 px-4 font-mono text-indigo-700">${(pPlus100 * 100).toFixed(2)}%</td>
+          `;
+          tr.addEventListener('click', () => {
+            state.C = cfg.C;
+            state.W = cfg.W;
+            updateAll(true);
+            showToast(`已切换至 ${cfg.name} 配置`);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      // =========================================================================
+      // 4. 高清响应式 HTML5 Canvas 图表绘制与交互
+      // =========================================================================
+
+      const canvas = document.getElementById('probChart');
+      const ctx = canvas.getContext('2d');
+      const chartWrapper = document.getElementById('chartWrapper');
+      const tooltipEl = document.getElementById('chartTooltip');
+
+      let chartMeta = {
+        padL: 52, padR: 52, padT: 24, padB: 38,
+        w: 0, h: 0, plotW: 0, plotH: 0,
+        xMin: 0, xMax: 500, yMaxPdf: 0.01
+      };
+      let hoverX = null; // 当前鼠标/触摸对应的抽数 N
+
+      function drawChart() {
+        if (!currentResult) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const rect = chartWrapper.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        if (w <= 0 || h <= 0) return;
+
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.C === 0 && state.W === 0) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '14px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('请选择至少 1 个限定代理人或限定音擎以查看概率分布', w / 2, h / 2);
+          return;
+        }
+
+        const { pmf, cdf, mean, std } = currentResult;
+        const meanInt = Math.round(mean);
+
+        // 动态计算可视 X 轴范围：覆盖 [均值-3.5σ, 均值+3.5σ] 以及 均值±115 与 用户参考线
+        let xMin = Math.max(0, Math.floor(Math.min(mean - 3.3 * std, meanInt - 115) / 10) * 10);
+        let xMax = Math.ceil(Math.max(mean + 3.3 * std, meanInt + 115, state.userPulls + 20) / 10) * 10;
+        xMax = Math.min(xMax, Math.max(currentResult.hardCap + 10, meanInt + 120));
+        if (xMax - xMin < 60) {
+          xMin = 0;
+          xMax = Math.max(100, xMax);
+        }
+
+        // 计算可视范围内最大 PDF
+        let maxPdf = 0;
+        for (let i = xMin; i <= Math.min(xMax, pmf.length - 1); i++) {
+          if (pmf[i] > maxPdf) maxPdf = pmf[i];
+        }
+        const yMaxPdf = maxPdf > 0 ? maxPdf * 1.18 : 0.02;
+
+        const padL = w < 480 ? 40 : 54;
+        const padR = w < 480 ? 40 : 54;
+        const padT = 22;
+        const padB = 34;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        chartMeta = { padL, padR, padT, padB, w, h, plotW, plotH, xMin, xMax, yMaxPdf };
+
+        const xToPx = (x) => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+        const pdfToPy = (p) => padT + plotH - (p / yMaxPdf) * plotH;
+        const cdfToPy = (c) => padT + plotH - c * plotH;
+
+        // 1. 绘制水平网格线
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let i = 0; i <= 4; i++) {
+          const py = padT + (plotH * i) / 4;
+          ctx.moveTo(padL, py);
+          ctx.lineTo(padL + plotW, py);
+        }
+        ctx.stroke();
+
+        // 2. 绘制【均值 ±100 抽】浅蓝高亮背景带
+        const bandL = Math.max(padL, xToPx(meanInt - 100));
+        const bandR = Math.min(padL + plotW, xToPx(meanInt + 100));
+        if (bandR > bandL) {
+          ctx.fillStyle = 'rgba(186, 230, 253, 0.28)';
+          ctx.fillRect(bandL, padT, bandR - bandL, plotH);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(bandL, padT); ctx.lineTo(bandL, padT + plotH);
+          ctx.moveTo(bandR, padT); ctx.lineTo(bandR, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // 3. 绘制 PDF 面积与折线
+        if (state.chartView === 'both' || state.chartView === 'pdf') {
+          const grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+          grad.addColorStop(0, 'rgba(14, 165, 233, 0.42)');
+          grad.addColorStop(1, 'rgba(14, 165, 233, 0.03)');
+
+          ctx.beginPath();
+          ctx.moveTo(xToPx(xMin), padT + plotH);
+          for (let n = xMin; n <= xMax; n++) {
+            const p = n < pmf.length ? pmf[n] : 0;
+            ctx.lineTo(xToPx(n), pdfToPy(p));
+          }
+          ctx.lineTo(xToPx(xMax), padT + plotH);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.beginPath();
+          for (let n = xMin; n <= xMax; n++) {
+            const p = n < pmf.length ? pmf[n] : 0;
+            const px = xToPx(n);
+            const py = pdfToPy(p);
+            if (n === xMin) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // 4. 绘制 CDF 曲线
+        if (state.chartView === 'both' || state.chartView === 'cdf') {
+          ctx.beginPath();
+          for (let n = xMin; n <= xMax; n++) {
+            const c = getCdfAt(cdf, n);
+            const px = xToPx(n);
+            const py = cdfToPy(c);
+            if (n === xMin) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = '#4f46e5';
+          ctx.lineWidth = 2.2;
+          ctx.stroke();
+        }
+
+        // 5. 绘制均值 μ 竖线
+        const meanPx = xToPx(mean);
+        if (meanPx >= padL && meanPx <= padL + plotW) {
+          ctx.strokeStyle = '#0369a1';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(meanPx, padT);
+          ctx.lineTo(meanPx, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // 均值顶部标签
+          ctx.fillStyle = '#0369a1';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`均值 ${mean.toFixed(1)}`, meanPx, padT - 7);
+        }
+
+        // 6. 绘制每 20 抽速查节点圆点 (μ-100 .. μ+100)
+        for (let off = -100; off <= 100; off += 20) {
+          const n = meanInt + off;
+          if (n < xMin || n > xMax || n < 0) continue;
+          const px = xToPx(n);
+          const py = state.chartView === 'pdf'
+            ? pdfToPy(n < pmf.length ? pmf[n] : 0)
+            : cdfToPy(getCdfAt(cdf, n));
+
+          ctx.beginPath();
+          ctx.arc(px, py, off === 0 ? 4.5 : 3, 0, Math.PI * 2);
+          ctx.fillStyle = off === 0 ? '#0284c7' : '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#0284c7';
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+        }
+
+        // 7. 绘制用户“我有 X 抽”参考线
+        const uPull = state.userPulls;
+        if (uPull >= xMin && uPull <= xMax) {
+          const uPx = xToPx(uPull);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(uPx, padT);
+          ctx.lineTo(uPx, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#d97706';
+          ctx.font = 'bold 11px Inter, sans-serif';
+          ctx.textAlign = uPx > padL + plotW - 60 ? 'right' : 'left';
+          ctx.fillText(`我有${uPull}抽`, uPx + (uPx > padL + plotW - 60 ? -4 : 4), padT + 14);
+        }
+
+        // 8. 绘制坐标轴刻度与文字
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px Inter, sans-serif';
+
+        // X轴刻度
+        const tickCount = w < 480 ? 5 : 8;
+        const rawStep = (xMax - xMin) / tickCount;
+        const step = Math.max(10, Math.ceil(rawStep / 10) * 10);
+        ctx.textAlign = 'center';
+        for (let v = Math.ceil(xMin / step) * step; v <= xMax; v += step) {
+          const px = xToPx(v);
+          ctx.fillText(`${v}`, px, padT + plotH + 18);
+        }
+
+        // 左 Y 轴（PDF 百分比）
+        if (state.chartView === 'both' || state.chartView === 'pdf') {
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#0284c7';
+          for (let i = 0; i <= 4; i++) {
+            const val = (yMaxPdf * (4 - i)) / 4;
+            const py = padT + (plotH * i) / 4;
+            ctx.fillText(`${(val * 100).toFixed(2)}%`, padL - 6, py + 4);
+          }
+        }
+
+        // 右 Y 轴（CDF 百分比）
+        if (state.chartView === 'both' || state.chartView === 'cdf') {
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#4f46e5';
+          for (let i = 0; i <= 4; i++) {
+            const pct = (4 - i) * 25;
+            const py = padT + (plotH * i) / 4;
+            ctx.fillText(`${pct}%`, padL + plotW + 6, py + 4);
+          }
+        }
+
+        // 9. 绘制悬停十字准星
+        if (hoverX !== null && hoverX >= xMin && hoverX <= xMax) {
+          const hx = xToPx(hoverX);
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(hx, padT);
+          ctx.lineTo(hx, padT + plotH);
+          ctx.stroke();
+
+          if (state.chartView === 'both' || state.chartView === 'cdf') {
+            const cy = cdfToPy(getCdfAt(cdf, hoverX));
+            ctx.beginPath();
+            ctx.arc(hx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#4f46e5';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+          if (state.chartView === 'both' || state.chartView === 'pdf') {
+            const py = pdfToPy(hoverX < pmf.length ? pmf[hoverX] : 0);
+            ctx.beginPath();
+            ctx.arc(hx, py, 4.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#0284c7';
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
+
+      function handleChartPointer(clientX, clientY) {
+        if (!currentResult || (state.C === 0 && state.W === 0)) return;
+        const rect = chartWrapper.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const { padL, plotW, xMin, xMax } = chartMeta;
+
+        if (x < padL || x > padL + plotW) {
+          hoverX = null;
+          tooltipEl.classList.add('hidden');
+          drawChart();
+          return;
+        }
+
+        const ratio = (x - padL) / plotW;
+        const n = Math.round(xMin + ratio * (xMax - xMin));
+        hoverX = Math.max(0, n);
+
+        const meanInt = Math.round(currentResult.mean);
+        const diff = hoverX - meanInt;
+        const diffStr = diff === 0 ? '均值 0' : (diff > 0 ? `均值 +${diff}` : `均值 ${diff}`);
+
+        const pdfVal = hoverX < currentResult.pmf.length ? currentResult.pmf[hoverX] : 0;
+        const cdfVal = getCdfAt(currentResult.cdf, hoverX);
+        const winVal = getWindowProb(currentResult.pmf, hoverX);
+
+        document.getElementById('ttPulls').textContent = `${hoverX} 抽`;
+        document.getElementById('ttOffset').textContent = diffStr;
+        document.getElementById('ttCdf').textContent = `${(cdfVal * 100).toFixed(2)}%`;
+        document.getElementById('ttPdf').textContent = `${(pdfVal * 100).toFixed(3)}%`;
+        document.getElementById('ttWin').textContent = `${(winVal * 100).toFixed(2)}%`;
+
+        tooltipEl.classList.remove('hidden');
+        const ttW = 224;
+        let left = x + 14;
+        if (left + ttW > rect.width) left = x - ttW - 14;
+        tooltipEl.style.left = `${Math.max(8, left)}px`;
+        tooltipEl.style.top = `16px`;
+
+        drawChart();
+      }
+
+      chartWrapper.addEventListener('mousemove', (e) => handleChartPointer(e.clientX, e.clientY));
+      chartWrapper.addEventListener('mouseleave', () => {
+        hoverX = null;
+        tooltipEl.classList.add('hidden');
+        drawChart();
+      });
+      chartWrapper.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      chartWrapper.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) handleChartPointer(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      // =========================================================================
+      // 5. 复制表格与导出 CSV
+      // =========================================================================
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toastText').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-[-10px]');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-[-10px]');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      function buildLookupTableMatrix() {
+        const res = currentResult;
+        const meanInt = Math.round(res.mean);
+        const colName = state.mode === 'net' ? '对应准备抽数' : '对应理论抽数';
+        const rows = [
+          ['相对均值节点', colName, '累计出货概率 P(<=N)', '未出货风险 P(>N)', '20抽窗口遇见概率', '欧非等级']
+        ];
+        for (let off = -100; off <= 100; off += 20) {
+          const n = meanInt + off;
+          const isUnreachable = n < 0;
+          const cdfP = isUnreachable ? 0 : getCdfAt(res.cdf, n);
+          const failP = isUnreachable ? 1 : Math.max(0, 1 - cdfP);
+          const winP = isUnreachable ? 0 : getWindowProb(res.pmf, n);
+          const badge = getLuckBadge(cdfP, isUnreachable);
+          const offText = off === 0 ? '均值 (0)' : (off > 0 ? `均值 +${off}` : `均值 ${off}`);
+          rows.push([
+            offText,
+            isUnreachable ? `${n} (<0不可达)` : `${n}`,
+            `${(cdfP * 100).toFixed(2)}%`,
+            `${(failP * 100).toFixed(2)}%`,
+            `${(winP * 100).toFixed(2)}%`,
+            badge.text
+          ]);
+        }
+        return rows;
+      }
+
+      document.getElementById('copyTableBtn').addEventListener('click', () => {
+        if (!currentResult || (state.C === 0 && state.W === 0)) return;
+        const rows = buildLookupTableMatrix();
+        const tsv = rows.map(r => r.join('\t')).join('\n');
+        const ta = document.createElement('textarea');
+        ta.value = tsv;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('表格已复制，可直接粘贴到 Excel！');
+        } catch (err) {
+          showToast('复制失败，请尝试导出 CSV');
+        }
+        document.body.removeChild(ta);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        if (!currentResult || (state.C === 0 && state.W === 0)) return;
+        const rows = buildLookupTableMatrix();
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `绝区零_${formatConfigName(state.C, state.W)}_均值前后100抽速查表.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV 文件已开始下载');
+      });
+
+      // =========================================================================
+      // 6. 总更新函数与事件绑定
+      // =========================================================================
+
+      function updateAll(resetUserPullsToMean = false) {
+        syncControlsUI();
+
+        const otherMode = state.mode === 'net' ? 'raw' : 'net';
+        currentResult = computeDistribution(state.C, state.W, state.mode, state.aRankFull, state.stdSRefund, state.pullOrder);
+        const otherResult = computeDistribution(state.C, state.W, otherMode, state.aRankFull, state.stdSRefund, state.pullOrder);
+
+        // 动态调整“我有 X 抽”滑块上限
+        const sliderMax = Math.max(200, Math.ceil(currentResult.hardCap / 50) * 50);
+        const userSlider = document.getElementById('userPullsSlider');
+        userSlider.max = sliderMax;
+
+        if (resetUserPullsToMean) {
+          state.userPulls = Math.round(currentResult.mean);
+          document.getElementById('userPullsInput').value = state.userPulls;
+          userSlider.value = state.userPulls;
+        }
+
+        updateStatsCards(currentResult, otherResult);
+        updateUserPullsDisplay();
+        renderLookupTable(currentResult);
+        renderOverviewTable();
+        drawChart();
+      }
+
+      // 绑定滑块
+      document.getElementById('charSlider').addEventListener('input', (e) => {
+        state.C = Number(e.target.value);
+        updateAll(true);
+      });
+      document.getElementById('wepSlider').addEventListener('input', (e) => {
+        state.W = Number(e.target.value);
+        updateAll(true);
+      });
+
+      // 绑定预设按钮
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.C = Number(btn.dataset.c);
+          state.W = Number(btn.dataset.w);
+          updateAll(true);
+        });
+      });
+
+      // 绑定口径切换
+      document.getElementById('modeNetBtn').addEventListener('click', () => {
+        if (state.mode !== 'net') {
+          state.mode = 'net';
+          updateAll(true);
+        }
+      });
+      document.getElementById('modeRawBtn').addEventListener('click', () => {
+        if (state.mode !== 'raw') {
+          state.mode = 'raw';
+          updateAll(true);
+        }
+      });
+
+      // 绑定“我有 X 抽”
+      document.getElementById('userPullsInput').addEventListener('input', (e) => {
+        const v = Math.max(0, Number(e.target.value) || 0);
+        state.userPulls = v;
+        document.getElementById('userPullsSlider').value = Math.min(v, Number(document.getElementById('userPullsSlider').max));
+        updateUserPullsDisplay();
+        drawChart();
+      });
+      document.getElementById('userPullsSlider').addEventListener('input', (e) => {
+        state.userPulls = Number(e.target.value);
+        document.getElementById('userPullsInput').value = state.userPulls;
+        updateUserPullsDisplay();
+        drawChart();
+      });
+
+      // 绑定折叠进阶设置
+      document.getElementById('toggleAdvancedBtn').addEventListener('click', () => {
+        const panel = document.getElementById('advancedPanel');
+        const chev = document.getElementById('advancedChevron');
+        panel.classList.toggle('hidden');
+        chev.classList.toggle('rotate-180');
+      });
+
+      document.querySelectorAll('input[name="aRankFull"]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          state.aRankFull = e.target.value;
+          updateAll(false);
+        });
+      });
+      document.querySelectorAll('input[name="stdSRefund"]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          state.stdSRefund = Number(e.target.value);
+          updateAll(false);
+        });
+      });
+      document.querySelectorAll('input[name="pullOrder"]').forEach((el) => {
+        el.addEventListener('change', (e) => {
+          state.pullOrder = e.target.value;
+          updateAll(false);
+        });
+      });
+
+      // 绑定图表视图切换
+      document.querySelectorAll('.chart-view-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.chartView = btn.dataset.view;
+          document.querySelectorAll('.chart-view-btn').forEach((b) => {
+            if (b.dataset.view === state.chartView) {
+              b.className = 'chart-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-sky-700 shadow-sm transition';
+            } else {
+              b.className = 'chart-view-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            }
+          });
+          drawChart();
+        });
+      });
+
+      // 绑定底部表格标签页切换
+      const tabLookupBtn = document.getElementById('tabLookupBtn');
+      const tabOverviewBtn = document.getElementById('tabOverviewBtn');
+      const panelLookup = document.getElementById('panelLookup');
+      const panelOverview = document.getElementById('panelOverview');
+      const tableActionBtns = document.getElementById('tableActionBtns');
+
+      tabLookupBtn.addEventListener('click', () => {
+        state.activeTab = 'lookup';
+        tabLookupBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition';
+        tabOverviewBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-sky-50 hover:text-sky-700 transition';
+        panelLookup.classList.remove('hidden');
+        panelOverview.classList.add('hidden');
+        tableActionBtns.classList.remove('hidden');
+      });
+
+      tabOverviewBtn.addEventListener('click', () => {
+        state.activeTab = 'overview';
+        tabOverviewBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition';
+        tabLookupBtn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-sky-50 hover:text-sky-700 transition';
+        panelOverview.classList.remove('hidden');
+        panelLookup.classList.add('hidden');
+        tableActionBtns.classList.add('hidden');
+      });
+
+      // 响应式重绘 Canvas
+      window.addEventListener('resize', () => {
+        drawChart();
+      });
+
+      // 初始化页面
+      initControlButtons();
+      updateAll(true);
+    })();
+  </script>
+</body>
+</html>
